@@ -1,6 +1,6 @@
 # SmartDesk
 
-SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. The User Service persists accounts in PostgreSQL. Login and ticket management are pending.
+SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. The User Service persists accounts and the Ticket Service models tickets and their status history. Login and ticket API endpoints are pending.
 
 ## Local databases
 
@@ -24,11 +24,19 @@ In IntelliJ IDEA, create PostgreSQL data sources at `127.0.0.1` using the follow
 
 Use `docker compose stop user-db ticket-db` to stop both databases. The named volumes retain their data. PostgreSQL runs each initialization script only on an empty volume. Editing passwords in `.env` alone does not rotate existing database credentials.
 
-Both services read local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the corresponding service directory. Environment variables override file values. Override the JDBC URL, username and password using `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` for users, or `TICKET_DB_URL`, `TICKET_DB_USERNAME` and `TICKET_DB_PASSWORD` for tickets. Flyway manages schema changes independently in each database and Hibernate validates mappings. Before the first ticket migration, only the Flyway history table is expected in smartdesk_tickets.
+Both services read local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the corresponding service directory. Environment variables override file values. Override the JDBC URL, username and password using `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` for users, or `TICKET_DB_URL`, `TICKET_DB_USERNAME` and `TICKET_DB_PASSWORD` for tickets. Flyway manages schema changes independently in each database and Hibernate validates mappings.
 
 Both services run context tests with isolated H2 databases in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in each service directory without requiring Docker. For a live database check, start each service and inspect its startup log for the PostgreSQL connection and Flyway initialization.
 
 Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique.
+
+## Ticket lifecycle
+
+The Ticket Service migration `V1__create_tickets_and_history.sql` creates `tickets` and `ticket_history`. Each ticket starts unassigned in `OPEN`. Claiming it sets the assignee and changes the status to `IN_PROGRESS`. Only the same assignee ID can resolve it, and a resolution is required. `RESOLVED` is final.
+
+Opening, assignment and resolution each append a history entry. The local foreign key links each entry to its ticket. Requester, assignee and actor IDs are external references. The future authenticated service layer must supply verified IDs and enforce roles. JPA optimistic locking rejects updates based on stale versions.
+
+Run `.\mvnw.cmd verify` in ticket-service to test transitions, persistence, history ordering, invalid states, the foreign key and stale updates.
 
 ## Local demo accounts
 
