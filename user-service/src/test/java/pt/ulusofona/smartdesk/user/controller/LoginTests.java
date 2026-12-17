@@ -116,7 +116,10 @@ class LoginTests {
         for (String email : new String[]{"test@example.test", "unknown@example.test"}) {
             login("""
                     {"email":"%s","password":"wrong"}
-                    """.formatted(email)).andExpect(status().isUnauthorized()).andExpect(content().string(""));
+                    """.formatted(email)).andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.status").value(401))
+                    .andExpect(jsonPath("$.message").value("Authentication required or credentials invalid."))
+                    .andExpect(jsonPath("$.path").value("/api/auth/login"));
         }
     }
 
@@ -131,10 +134,24 @@ class LoginTests {
         jdbc.update("UPDATE user_accounts SET active = false WHERE id = ?", account.getId());
         em.clear();
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("Access denied."));
         login("""
                 {"email":"test@example.test","password":"test-only"}
-                """).andExpect(status().isUnauthorized()).andExpect(content().string(""));
+                """).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void formatsMalformedJsonAndAuthenticationErrors() throws Exception {
+        login("{").andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+        for (String auth : new String[]{"", "Bearer invalid"}) {
+            mvc.perform(get("/api/users/me?extra=private").header("Authorization", auth))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                    .andExpect(jsonPath("$.length()").value(5))
+                    .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                    .andExpect(jsonPath("$.error").value("Unauthorized"))
+                    .andExpect(jsonPath("$.path").value("/api/users/me"));
+        }
     }
 
     @Test

@@ -23,7 +23,30 @@ After generating keys and provisioning demo accounts, send a JSON POST to `http:
 {"email":"ana@smartdesk.test","password":"{{DEMO_ANA_PASSWORD}}"}
 ```
 
-HTTP 200 returns `accessToken`, `tokenType` (Bearer) and `expiresIn` (900 seconds). Keep tokens private. The RS256 token carries issuer `smartdesk-user-service`, audiences `smartdesk-ticket-service` and `smartdesk-user-service`, account ID as `sub`, stored `role`, issue time and expiry. There is no refresh token. Invalid credentials and inactive accounts return HTTP 401 with an empty body. Malformed JSON returns 400. Use HTTPS beyond local development.
+HTTP 200 returns `accessToken`, `tokenType` (Bearer) and `expiresIn` (900 seconds). Keep tokens private. The RS256 token carries issuer `smartdesk-user-service`, audiences `smartdesk-ticket-service` and `smartdesk-user-service`, account ID as `sub`, stored `role`, issue time and expiry. There is no refresh token. Invalid credentials and inactive accounts return HTTP 401 with the same generic JSON message. Malformed JSON returns 400. Use HTTPS beyond local development.
+
+## API errors
+
+Both services return the following JSON structure for handled API errors. The path excludes query parameters. Clients should use the HTTP status for decisions.
+
+```json
+{
+  "timestamp": "2026-12-17T23:10:00Z",
+  "status": 401,
+  "error": "Unauthorized",
+  "message": "Authentication required or credentials invalid.",
+  "path": "/api/tickets/1"
+}
+```
+
+| HTTP | Meaning |
+| --- | --- |
+| 400 | Malformed JSON, invalid ticket fields or invalid path parameters. |
+| 401 | Invalid login or missing, expired or invalid bearer token. |
+| 403 | Authenticated account lacks permission for this action. |
+| 404 | Resource missing or ticket hidden from another requester. |
+| 409 | Invalid ticket transition or concurrent change. Reload the ticket before retrying. |
+| 503 | User Service could not verify the technician. Retry later. |
 
 ## Current account and assignment security
 

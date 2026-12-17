@@ -5,24 +5,25 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import pt.ulusofona.smartdesk.ticket.error.SecurityErrorHandler;
 
 @Configuration
 public class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, @Lazy JwtDecoder decoder) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, @Lazy JwtDecoder decoder,
+                                            SecurityErrorHandler errors) {
         return http
                 // The ticket API uses bearer headers only, never session cookies.
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/tickets", "/api/tickets/**"))
-                .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt.decoder(decoder)))
+                .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt.decoder(decoder))
+                        .authenticationEntryPoint(errors).accessDeniedHandler(errors))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(errors)
+                        .accessDeniedHandler(errors))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health",

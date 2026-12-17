@@ -118,8 +118,11 @@ class AssignmentSecurityTests {
             }
         });
         try {
-            mvc.perform(post("/api/tickets/{id}/assign", id).header("Authorization", auth))
+            var result = mvc.perform(post("/api/tickets/{id}/assign", id).header("Authorization", auth))
                     .andExpect(status().is(expected));
+            if (expected >= 400) {
+                assertError(result, expected, "/api/tickets/" + id + "/assign");
+            }
             var stored = tickets.findById(id).orElseThrow();
             if (expected == 200) {
                 assertThat(stored.getAssigneeId()).isEqualTo(3L);
@@ -172,9 +175,22 @@ class AssignmentSecurityTests {
     }
 
     private void resolve(String auth, String json, int expected) throws Exception {
-        mvc.perform(patch("/api/tickets/{id}/status", id).header("Authorization", auth)
+        var result = mvc.perform(patch("/api/tickets/{id}/status", id).header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().is(expected));
+        if (expected >= 400) {
+            assertError(result, expected, "/api/tickets/" + id + "/status");
+        }
+    }
+
+    private void assertError(org.springframework.test.web.servlet.ResultActions result, int expected, String path)
+            throws Exception {
+        result.andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(expected))
+                .andExpect(jsonPath("$.error").value(org.springframework.http.HttpStatus.valueOf(expected).getReasonPhrase()))
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.path").value(path));
     }
 
     @Test
@@ -184,7 +200,8 @@ class AssignmentSecurityTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         for (String suffix : new String[]{"", "/history"}) {
             mvc.perform(get("/api/tickets/" + id + suffix).header("Authorization", other))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.message").value("Resource not found."));
         }
     }
 
