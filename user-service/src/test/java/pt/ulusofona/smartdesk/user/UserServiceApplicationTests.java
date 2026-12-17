@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.DispatcherServlet;
+import pt.ulusofona.smartdesk.user.config.DemoAccountInitializer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,6 +17,11 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.password="
 })
 class UserServiceApplicationTests {
+
+    @Test
+    void skipsDemoAccountsByDefault(@Autowired WebApplicationContext context) {
+        assertThat(context.getBeansOfType(DemoAccountInitializer.class)).isEmpty();
+    }
 
     @Test
     void initializesPersistence(@Autowired EntityManagerFactory entityManagerFactory,

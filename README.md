@@ -1,6 +1,6 @@
 # SmartDesk
 
-SmartDesk is an IT helpdesk project. The current build provides two independent Spring Boot applications with health checks. Authentication, ticket management and persistence are planned.
+SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. The User Service persists accounts in PostgreSQL. Login and ticket management are pending.
 
 ## User database
 
@@ -23,7 +23,22 @@ The User Service reads local properties from the parent and current directories'
 
 The User Service context tests use an isolated H2 database in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in user-service without requiring Docker. For a live database check, start the service and inspect the startup log for the PostgreSQL connection and Flyway initialization.
 
-Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique. Roles are stored as `USER` or `TECHNICIAN`. The application must supply a password hash when creating an account. No demo accounts are provisioned yet.
+Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique.
+
+## Local demo accounts
+
+Set four distinct random passwords in the local `.env` file before the first demo run. Use at most 72 UTF-8 bytes per password. Keep these separate from the database credentials.
+
+| Email | Role | Password variable |
+|---|---|---|
+| ana@smartdesk.test | USER | DEMO_ANA_PASSWORD |
+| bruno@smartdesk.test | USER | DEMO_BRUNO_PASSWORD |
+| carlos@smartdesk.test | TECHNICIAN | DEMO_CARLOS_PASSWORD |
+| diana@smartdesk.test | TECHNICIAN | DEMO_DIANA_PASSWORD |
+
+In the IntelliJ run configuration for UserServiceApplication, add `--spring.profiles.active=demo` to Program arguments for one local run. Alternatively, append the same argument to the User Service JAR command below. Stop any previous instance on the same port first.
+
+The demo profile creates missing accounts in one transaction using BCrypt hashes. Existing accounts are left untouched, including their passwords and roles. Remove the argument for normal startup. Accounts remain in PostgreSQL. Editing the environment file does not reset existing passwords.
 
 ## Run locally
 
