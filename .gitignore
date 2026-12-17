@@ -1,0 +1,12 @@
+.idea/
+*.iml
+target/
+out/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+SmartDesk_Initial_Files.zip
