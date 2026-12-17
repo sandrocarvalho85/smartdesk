@@ -1,14 +1,19 @@
 package pt.ulusofona.smartdesk.ticket;
 
+import jakarta.servlet.Filter;
 import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.DispatcherServlet;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:tickets;MODE=PostgreSQL",
@@ -16,6 +21,15 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.password="
 })
 class TicketServiceApplicationTests {
+
+    @Test
+    void allowsHealthAndRejectsAnonymousAccess(@Autowired WebApplicationContext context,
+            @Autowired @Qualifier("springSecurityFilterChain") Filter security) throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/tickets")).andExpect(status().isUnauthorized());
+    }
 
     @Test
     void initializesPersistence(@Autowired EntityManagerFactory entityManagerFactory,
