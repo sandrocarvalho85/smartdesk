@@ -125,6 +125,24 @@ Opening, assignment and resolution each append a history entry. The local foreig
 
 Run `.\mvnw.cmd verify` in ticket-service to test transitions, persistence, history ordering, invalid states, the foreign key and stale updates.
 
+## End-to-end test on Windows
+
+Use Java 21 (JAVA_HOME), PowerShell 7.4 or newer, Docker Desktop with the local postgres:17 image, and free ports 18081 and 18082. Build both JARs first. From the repository root, run:
+
+```powershell
+Push-Location user-service
+.\mvnw.cmd verify
+Pop-Location
+Push-Location ticket-service
+.\mvnw.cmd verify
+Pop-Location
+pwsh -NoProfile -File .\scripts\Test-EndToEnd.ps1
+```
+
+Run the script in a separate process as shown because it sets test environment variables. It starts two temporary PostgreSQL containers and two local Java processes with disposable credentials and RSA keys. The IntelliJ instances and Compose databases can stay running.
+
+The test logs in four accounts, checks requester isolation and technician permissions, and verifies the resolution and ordered history after restarting Ticket Service. A separate six-second test token must work on both services before expiry and return 401 on both afterwards. Normal login tokens still last 900 seconds. Expect `End-to-end checks passed`. The script stops its own processes and containers and removes temporary keys on exit.
+
 ## Local demo accounts
 
 Set four distinct random passwords in the local `.env` file before the first demo run. Use at most 72 UTF-8 bytes per password. Keep these separate from the database credentials.
