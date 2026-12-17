@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+BASE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+MAVEN_VERSION=3.9.16
+DIST_URL=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/${MAVEN_VERSION}/apache-maven-${MAVEN_VERSION}-bin.zip
+CACHE_ROOT=${MAVEN_USER_HOME:-"$HOME/.m2"}/wrapper/dists/course-launcher-${MAVEN_VERSION}
+MAVEN_HOME="$CACHE_ROOT/apache-maven-${MAVEN_VERSION}"
+ARCHIVE="$CACHE_ROOT/apache-maven-${MAVEN_VERSION}-bin.zip"
+
+if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
+  mkdir -p "$CACHE_ROOT"
+  echo "Downloading Apache Maven ${MAVEN_VERSION}..."
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL "$DIST_URL" -o "$ARCHIVE"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -O "$ARCHIVE" "$DIST_URL"
+  else
+    echo "Neither curl nor wget is available. Install Maven and run: mvn $*" >&2
+    exit 1
+  fi
+  (cd "$CACHE_ROOT" && jar -xf "$ARCHIVE")
+  rm -f "$ARCHIVE"
+fi
+
+cd "$BASE_DIR"
+exec "$MAVEN_HOME/bin/mvn" "$@"
