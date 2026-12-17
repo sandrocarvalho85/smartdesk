@@ -19,5 +19,24 @@ services:
       retries: 12
       start_period: 10s
 
+  ticket-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: smartdesk_tickets
+      POSTGRES_PASSWORD: ${TICKET_DB_ADMIN_PASSWORD:?Set TICKET_DB_ADMIN_PASSWORD in .env}
+      TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD:?Set TICKET_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ticket-data:/var/lib/postgresql/data
+      - ./docker/ticket-db/01-create-role.sql:/docker-entrypoint-initdb.d/01-create-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$TICKET_DB_PASSWORD\" psql -h 127.0.0.1 -U smartdesk_ticket -d smartdesk_tickets -w -c 'SELECT 1' > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
 volumes:
   user-data:
+  ticket-data:

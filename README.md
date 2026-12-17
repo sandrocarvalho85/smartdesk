@@ -2,26 +2,31 @@
 
 SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. The User Service persists accounts in PostgreSQL. Login and ticket management are pending.
 
-## User database
+## Local databases
 
-Docker Desktop with Compose runs PostgreSQL 17 for the User Service. Start it before launching the User Service. The Ticket Service still runs independently.
+Docker Compose runs two PostgreSQL 17 instances with separate credentials and persistent volumes. Start user-db before launching the User Service and ticket-db before launching the Ticket Service.
 
-On a fresh checkout, copy `.env.example` to `.env` and fill in two distinct random passwords before starting the database. Keep an existing `.env` intact. Only the local database administrator uses `USER_DB_ADMIN_PASSWORD`. The application role uses `USER_DB_PASSWORD`. Never commit the local file.
+On a fresh checkout, copy `.env.example` to `.env` and set four distinct random database passwords. For an existing checkout, append only the missing `TICKET_DB_ADMIN_PASSWORD` and `TICKET_DB_PASSWORD` entries. Compose validates all four variables even when starting a single service. Reserve the admin passwords for database administration. Never commit the local file.
 
 From the repository root, run:
 
 ```powershell
-docker compose up -d --wait user-db
+docker compose up -d --wait user-db ticket-db
 docker compose ps
 ```
 
-In IntelliJ IDEA, create a PostgreSQL data source using host `127.0.0.1`, port `5433`, database `smartdesk_users`, user `smartdesk_user` and the local application password. The health check runs a SQL query as this role.
+In IntelliJ IDEA, create PostgreSQL data sources at `127.0.0.1` using the following application credentials. Each health check runs a SQL query as the corresponding application role.
 
-Use `docker compose stop user-db` to stop the database. The named volume retains its data. PostgreSQL runs the initialization script only on an empty volume. Editing passwords in `.env` alone does not rotate existing database credentials.
+| Service | Host port | Database | Role | Password variable |
+|---|---|---|---|---|
+| user-db | 5433 | smartdesk_users | smartdesk_user | USER_DB_PASSWORD |
+| ticket-db | 5434 | smartdesk_tickets | smartdesk_ticket | TICKET_DB_PASSWORD |
 
-The User Service reads local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the user-service directory. Environment variables override file values. Set `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` to use another PostgreSQL database. Flyway manages schema changes and Hibernate validates mappings. Before the first migration, only the Flyway history table is expected.
+Use `docker compose stop user-db ticket-db` to stop both databases. The named volumes retain their data. PostgreSQL runs each initialization script only on an empty volume. Editing passwords in `.env` alone does not rotate existing database credentials.
 
-The User Service context tests use an isolated H2 database in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in user-service without requiring Docker. For a live database check, start the service and inspect the startup log for the PostgreSQL connection and Flyway initialization.
+Both services read local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the corresponding service directory. Environment variables override file values. Override the JDBC URL, username and password using `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` for users, or `TICKET_DB_URL`, `TICKET_DB_USERNAME` and `TICKET_DB_PASSWORD` for tickets. Flyway manages schema changes independently in each database and Hibernate validates mappings. Before the first ticket migration, only the Flyway history table is expected in smartdesk_tickets.
+
+Both services run context tests with isolated H2 databases in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in each service directory without requiring Docker. For a live database check, start each service and inspect its startup log for the PostgreSQL connection and Flyway initialization.
 
 Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique.
 
