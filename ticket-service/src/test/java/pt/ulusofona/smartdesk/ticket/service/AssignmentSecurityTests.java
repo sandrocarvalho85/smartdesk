@@ -12,15 +12,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestComponent;
-import org.springframework.context.annotation.Import;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.web.context.WebApplicationContext;
 import pt.ulusofona.smartdesk.ticket.domain.Ticket;
 import pt.ulusofona.smartdesk.ticket.domain.TicketStatus;
@@ -38,7 +35,10 @@ import java.util.Date;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
@@ -46,19 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa", "spring.datasource.password=",
         "smartdesk.users.timeout=1s"
 })
-@Import(AssignmentSecurityTests.TestEndpoint.class)
 class AssignmentSecurityTests {
-    @TestComponent
-    @RestController
-    static class TestEndpoint {
-        @Autowired
-        private TicketAssignmentService service;
-
-        @PostMapping("/api/tickets/{id}/assign")
-        String claim(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
-            return service.assignToMe(jwt, id).getStatus().name();
-        }
-    }
 
     @TempDir
     static Path directory;
@@ -98,8 +86,12 @@ class AssignmentSecurityTests {
     }
 
     private String bearer(String role) throws Exception {
+        return bearer(role, "3");
+    }
+
+    private String bearer(String role, String subject) throws Exception {
         var now = Instant.now();
-        var claims = new JWTClaimsSet.Builder().subject("3").claim("role", role)
+        var claims = new JWTClaimsSet.Builder().subject(subject).claim("role", role)
                 .issuer("smartdesk-user-service").audience("smartdesk-ticket-service")
                 .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(900))).build();
         var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
@@ -137,6 +129,91 @@ class AssignmentSecurityTests {
         } finally {
             server.removeContext("/api/users/me");
         }
+    }
+
+    @Test
+    void completesLifecycleWithVerifiedActorsAndOrderedHistory() throws Exception {
+        String owner = bearer("USER", "51");
+        String technician = bearer("TECHNICIAN");
+        var response = mvc.perform(post("/api/tickets").header("Authorization", owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"title":"Printer offline","description":"Cannot print reports",
+                                 "requesterId":99,"status":"RESOLVED","role":"TECHNICIAN"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.requesterId").value(51))
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.history").doesNotExist()).andReturn().getResponse();
+        id = new ObjectMapper().readTree(response.getContentAsString()).get("id").asLong();
+        assertThat(response.getHeader("Location")).isEqualTo("/api/tickets/" + id);
+        mvc.perform(get("/api/tickets").header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value((int) id));
+        mvc.perform(get("/api/tickets/{id}", id).header("Authorization", technician))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Printer offline"));
+        check(technician, 200, "{\"id\":3,\"role\":\"TECHNICIAN\"}", 200, false);
+        String resolution = """
+                {"status":"RESOLVED","resolution":"Printer reconnected"}
+                """;
+        resolve(bearer("TECHNICIAN", "4"), resolution, 403);
+        resolve(owner, resolution, 403);
+        resolve(technician, resolution, 200);
+        resolve(technician, resolution, 409);
+        mvc.perform(get("/api/tickets/{id}", id).header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESOLVED"))
+                .andExpect(jsonPath("$.resolution").value("Printer reconnected"));
+        mvc.perform(get("/api/tickets/{id}/history", id).header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].newStatus").value("OPEN"))
+                .andExpect(jsonPath("$[1].newStatus").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$[2].newStatus").value("RESOLVED"))
+                .andExpect(jsonPath("$[2].actorId").value(3))
+                .andExpect(jsonPath("$[2].ticket").doesNotExist());
+    }
+
+    private void resolve(String auth, String json, int expected) throws Exception {
+        mvc.perform(patch("/api/tickets/{id}/status", id).header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().is(expected));
+    }
+
+    @Test
+    void hidesDetailsAndHistoryFromOtherUsers() throws Exception {
+        String other = bearer("USER", "90");
+        mvc.perform(get("/api/tickets").header("Authorization", other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        for (String suffix : new String[]{"", "/history"}) {
+            mvc.perform(get("/api/tickets/" + id + suffix).header("Authorization", other))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void rejectsUnauthenticatedCreationAndWrongRole() throws Exception {
+        String body = """
+                {"title":"Printer offline","description":"Cannot print reports"}
+                """;
+        mvc.perform(post("/api/tickets").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/tickets").header("Authorization", bearer("TECHNICIAN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void validatesRequestBodiesIdsAndTransitions() throws Exception {
+        String owner = bearer("USER", "1");
+        String technician = bearer("TECHNICIAN");
+        mvc.perform(get("/api/tickets/0").header("Authorization", owner))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/tickets").header("Authorization", owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"title":"  abc  ","description":"Cannot print reports"}
+                                """)).andExpect(status().isBadRequest());
+        resolve(technician, "{\"status\":\"OPEN\",\"resolution\":\"Printer reconnected\"}", 400);
+        resolve(technician, "{\"status\":\"RESOLVED\",\"resolution\":\"short\"}", 400);
+        resolve(technician, "{\"status\":\"RESOLVED\",\"resolution\":\"Printer reconnected\"}", 409);
+        assertThat(tickets.findById(id).orElseThrow().getStatus()).isEqualTo(TicketStatus.OPEN);
     }
 
     @Test

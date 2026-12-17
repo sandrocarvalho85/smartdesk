@@ -1,6 +1,6 @@
 # SmartDesk
 
-SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. User Service authenticates accounts and issues access tokens. Ticket Service models tickets and their status history. Both services validate JWTs. Ticket HTTP endpoints are pending.
+SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. User Service authenticates accounts and issues access tokens. Ticket Service models tickets and their status history. Both services validate JWTs. The ticket API supports opening, reading, claiming and resolving tickets.
 
 ## Local JWT keys
 
@@ -37,7 +37,7 @@ Example success (200), with an illustrative account ID:
 
 Missing or invalid credentials return 401. A valid token for a removed or inactive account or an outdated role returns 403. Both services require their own audience and synchronized clocks.
 
-Before claiming a ticket, TicketAssignmentService forwards the verified technician token to the trusted User Service and checks the ID and role before starting the database transaction. Set `USER_SERVICE_URL` (default `http://127.0.0.1:8081`) only to a trusted destination. Redirects are disabled. `USER_SERVICE_TIMEOUT` defaults to `2s` for connection and response. Identity mismatches deny access (403). Outages and timeouts block assignment (503). Other local token checks may reflect an old role until token expiry. The assignment route currently exists only in tests.
+Before claiming a ticket, TicketAssignmentService forwards the verified technician token to the trusted User Service and checks the ID and role before starting the database transaction. Set `USER_SERVICE_URL` (default `http://127.0.0.1:8081`) only to a trusted destination. Redirects are disabled. `USER_SERVICE_TIMEOUT` defaults to `2s` for connection and response. Identity mismatches deny access (403). Outages and timeouts block assignment (503). Other local token checks may reflect an old role until token expiry. Use the assignment endpoint below with a fresh technician token.
 
 ## Local databases
 
@@ -67,11 +67,38 @@ Both services run context tests with isolated H2 databases in PostgreSQL compati
 
 Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique.
 
+## Ticket API
+
+Use `http://localhost:8082/api/tickets` as the base URL. Send a fresh Bearer token on every request. Use JSON for creation and resolution. IDs below are placeholders. Use the actual ID returned on creation.
+
+| Method | Path | Authorization | Success |
+|---|---|---|---|
+| POST | /api/tickets | USER | 201 and Location header |
+| GET | /api/tickets | USER sees own tickets, TECHNICIAN sees all | 200 array |
+| GET | /api/tickets/{id} | Requester or TECHNICIAN | 200 ticket |
+| GET | /api/tickets/{id}/history | Requester or TECHNICIAN | 200 ordered transitions |
+| POST | /api/tickets/{id}/assign | Active TECHNICIAN claims an open ticket, no body | 200 updated ticket |
+| PATCH | /api/tickets/{id}/status | Assigned TECHNICIAN | 200 updated ticket |
+
+Create as Ana with a title of 5–150 characters and description of 10–4000 characters after trimming:
+
+```json
+{"title":"Printer offline","description":"Cannot print monthly reports"}
+```
+
+As Carlos, claim the returned ticket and then send this PATCH body. Only RESOLVED is accepted and resolution must contain 10–4000 characters after trimming.
+
+```json
+{"status":"RESOLVED","resolution":"Printer reconnected"}
+```
+
+As Ana, read the history and check the newStatus sequence OPEN, IN_PROGRESS, RESOLVED. As Bruno, the ticket and its history should both return 404. Requester, assignee and actor identities are derived from the token. Invalid input returns 400, invalid authentication 401, forbidden operations 403, missing or hidden tickets 404, invalid lifecycle transitions 409 and unavailable identity verification 503.
+
 ## Ticket lifecycle
 
 The Ticket Service migration `V1__create_tickets_and_history.sql` creates `tickets` and `ticket_history`. Each ticket starts unassigned in `OPEN`. Claiming it sets the assignee and changes the status to `IN_PROGRESS`. Only the same assignee ID can resolve it, and a resolution is required. `RESOLVED` is final.
 
-Opening, assignment and resolution each append a history entry. The local foreign key links each entry to its ticket. Requester, assignee and actor IDs are external references. The future authenticated service layer must supply verified IDs and enforce roles. JPA optimistic locking rejects updates based on stale versions.
+Opening, assignment and resolution each append a history entry. The local foreign key links each entry to its ticket. Requester, assignee and actor IDs are external references. The service layer uses verified token identities and enforces roles. JPA optimistic locking rejects updates based on stale versions.
 
 Run `.\mvnw.cmd verify` in ticket-service to test transitions, persistence, history ordering, invalid states, the foreign key and stale updates.
 

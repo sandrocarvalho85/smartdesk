@@ -3,6 +3,7 @@ package pt.ulusofona.smartdesk.ticket.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pt.ulusofona.smartdesk.ticket.domain.Ticket;
+import pt.ulusofona.smartdesk.ticket.dto.TicketHistoryResponse;
 import pt.ulusofona.smartdesk.ticket.exception.TicketAccessDeniedException;
 import pt.ulusofona.smartdesk.ticket.exception.TicketNotFoundException;
 import pt.ulusofona.smartdesk.ticket.repository.TicketRepository;
@@ -42,6 +43,10 @@ public class TicketService {
             case TECHNICIAN -> tickets.findById(id);
         };
         return result.orElseThrow(TicketNotFoundException::new);
+    }
+
+    public List<TicketHistoryResponse> history(TicketActor actor, long id) {
+        return findById(actor, id).getHistory().stream().map(TicketHistoryResponse::from).toList();
     }
 
     @Transactional

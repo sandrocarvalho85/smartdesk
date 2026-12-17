@@ -12,6 +12,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import pt.ulusofona.smartdesk.ticket.exception.TicketStateException;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -77,7 +78,7 @@ public class Ticket {
     public void assignTo(long technicianId) {
         requirePositiveId(technicianId);
         if (status != TicketStatus.OPEN) {
-            throw new IllegalStateException("Only open tickets can be assigned");
+            throw new TicketStateException("Only open tickets can be assigned");
         }
         assigneeId = technicianId;
         changeStatus(TicketStatus.IN_PROGRESS, technicianId, Instant.now());
@@ -86,7 +87,7 @@ public class Ticket {
     public void resolve(long technicianId, String resolution) {
         requirePositiveId(technicianId);
         if (status != TicketStatus.IN_PROGRESS) {
-            throw new IllegalStateException("Only tickets in progress can be resolved");
+            throw new TicketStateException("Only tickets in progress can be resolved");
         }
         if (!assigneeId.equals(technicianId)) {
             throw new IllegalStateException("Only the assigned technician can resolve this ticket");
