@@ -1,0 +1,23 @@
+name: smartdesk
+
+services:
+  user-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: smartdesk_users
+      POSTGRES_PASSWORD: ${USER_DB_ADMIN_PASSWORD:?Set USER_DB_ADMIN_PASSWORD in .env}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?Set USER_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - user-data:/var/lib/postgresql/data
+      - ./docker/user-db/01-create-role.sql:/docker-entrypoint-initdb.d/01-create-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$USER_DB_PASSWORD\" psql -h 127.0.0.1 -U smartdesk_user -d smartdesk_users -w -c 'SELECT 1' > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  user-data:

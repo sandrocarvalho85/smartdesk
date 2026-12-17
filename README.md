@@ -2,6 +2,27 @@
 
 SmartDesk is an IT helpdesk project. The current build provides two independent Spring Boot applications with health checks. Authentication, ticket management and persistence are planned.
 
+## User database
+
+Docker Desktop with Compose runs PostgreSQL 17 for the User Service. Start it before launching the User Service. The Ticket Service still runs independently.
+
+On a fresh checkout, copy `.env.example` to `.env` and fill in two distinct random passwords before starting the database. Keep an existing `.env` intact. Only the local database administrator uses `USER_DB_ADMIN_PASSWORD`. The application role uses `USER_DB_PASSWORD`. Never commit the local file.
+
+From the repository root, run:
+
+```powershell
+docker compose up -d --wait user-db
+docker compose ps
+```
+
+In IntelliJ IDEA, create a PostgreSQL data source using host `127.0.0.1`, port `5433`, database `smartdesk_users`, user `smartdesk_user` and the local application password. The health check runs a SQL query as this role.
+
+Use `docker compose stop user-db` to stop the database. The named volume retains its data. PostgreSQL runs the initialization script only on an empty volume. Editing passwords in `.env` alone does not rotate existing database credentials.
+
+The User Service reads local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the user-service directory. Environment variables override file values. Set `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` to use another PostgreSQL database. Flyway manages schema changes and Hibernate validates mappings. Before the first migration, only the Flyway history table is expected.
+
+The User Service context tests use an isolated H2 database in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in user-service without requiring Docker. For a live database check, start the service and inspect the startup log for the PostgreSQL connection and Flyway initialization.
+
 ## Run locally
 
 Use JDK 21. The included Maven launchers use Maven 3.9.16. The first build requires internet access unless the dependencies are cached.
