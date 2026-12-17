@@ -23,6 +23,8 @@ The User Service reads local properties from the parent and current directories'
 
 The User Service context tests use an isolated H2 database in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in user-service without requiring Docker. For a live database check, start the service and inspect the startup log for the PostgreSQL connection and Flyway initialization.
 
+Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique. Roles are stored as `USER` or `TECHNICIAN`. The application must supply a password hash when creating an account. No demo accounts are provisioned yet.
+
 ## Run locally
 
 Use JDK 21. The included Maven launchers use Maven 3.9.16. The first build requires internet access unless the dependencies are cached.
