@@ -53,7 +53,7 @@ public class LoginService {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder()
                 .issuer("smartdesk-user-service")
-                .audience(List.of("smartdesk-ticket-service"))
+                .audience(List.of("smartdesk-ticket-service", "smartdesk-user-service"))
                 .subject(user.getId().toString())
                 .claim("role", user.getRole().name())
                 .issuedAt(now)

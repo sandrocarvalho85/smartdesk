@@ -33,6 +33,7 @@ import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
@@ -98,7 +99,13 @@ class LoginTests {
         assertThat(claims.getSubject()).isEqualTo(account.getId().toString());
         assertThat(claims.getStringClaim("role")).isEqualTo(role.name());
         assertThat(claims.getIssuer()).isEqualTo("smartdesk-user-service");
-        assertThat(claims.getAudience()).containsExactly("smartdesk-ticket-service");
+        assertThat(claims.getAudience()).containsExactlyInAnyOrder("smartdesk-ticket-service", "smartdesk-user-service");
+        var me = mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token.serialize()))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        var identity = new ObjectMapper().readTree(me.getContentAsString());
+        assertThat(identity.size()).isEqualTo(2);
+        assertThat(identity.get("id").asLong()).isEqualTo(account.getId());
+        assertThat(identity.get("role").asString()).isEqualTo(role.name());
         assertThat(claims.getExpirationTime().getTime() - claims.getIssueTime().getTime()).isEqualTo(900000L);
         assertThat(claims.getClaims()).doesNotContainKeys("password", "passwordHash", "email");
     }
@@ -117,8 +124,14 @@ class LoginTests {
     void rejectsInactiveAccount(@Autowired JdbcTemplate jdbc, @Autowired jakarta.persistence.EntityManager em)
             throws Exception {
         var account = create(Role.USER);
+        var response = login("""
+                {"email":"test@example.test","password":"test-only"}
+                """).andExpect(status().isOk()).andReturn().getResponse();
+        String token = new ObjectMapper().readTree(response.getContentAsString()).get("accessToken").asString();
         jdbc.update("UPDATE user_accounts SET active = false WHERE id = ?", account.getId());
         em.clear();
+        mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
         login("""
                 {"email":"test@example.test","password":"test-only"}
                 """).andExpect(status().isUnauthorized()).andExpect(content().string(""));

@@ -1,6 +1,6 @@
 # SmartDesk
 
-SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. User Service authenticates accounts and issues access tokens. Ticket Service models tickets and their status history. Ticket endpoints and token validation are pending.
+SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. User Service authenticates accounts and issues access tokens. Ticket Service models tickets and their status history. Both services validate JWTs. Ticket HTTP endpoints are pending.
 
 ## Local JWT keys
 
@@ -13,7 +13,7 @@ From the repository root in PowerShell, with `JAVA_HOME` pointing to JDK 21, run
 
 The generator creates a 3072-bit RSA pair under `~/.smartdesk/keys` and refuses to replace an existing directory. It verifies a SHA-256 signature and rejects a modified message. Keep the unencrypted PKCS#8 private key outside Git and restrict access to its owner.
 
-User Service loads `private.pem` on the first successful credential check. Ticket Service reserves `public.pem` for verification. Override the paths with `USER_JWT_PRIVATE_KEY_PATH` and `TICKET_JWT_PUBLIC_KEY_PATH` respectively. Use absolute paths with forward slashes in .env files. Restart the service after key rotation.
+User Service loads `private.pem` on demand and derives its verification key. Ticket Service uses `public.pem` for verification. Override the paths with `USER_JWT_PRIVATE_KEY_PATH` and `TICKET_JWT_PUBLIC_KEY_PATH` respectively. Use absolute paths with forward slashes in .env files. Restart both services after key rotation.
 
 ## Login
 
@@ -23,7 +23,21 @@ After generating keys and provisioning demo accounts, send a JSON POST to `http:
 {"email":"ana@smartdesk.test","password":"{{DEMO_ANA_PASSWORD}}"}
 ```
 
-HTTP 200 returns `accessToken`, `tokenType` (Bearer) and `expiresIn` (900 seconds). Keep tokens private. The RS256 token carries issuer `smartdesk-user-service`, audience `smartdesk-ticket-service`, account ID as `sub`, stored `role`, issue time and expiry. There is no refresh token. Invalid credentials and inactive accounts return HTTP 401 with an empty body. Malformed JSON returns 400. Use HTTPS beyond local development.
+HTTP 200 returns `accessToken`, `tokenType` (Bearer) and `expiresIn` (900 seconds). Keep tokens private. The RS256 token carries issuer `smartdesk-user-service`, audiences `smartdesk-ticket-service` and `smartdesk-user-service`, account ID as `sub`, stored `role`, issue time and expiry. There is no refresh token. Invalid credentials and inactive accounts return HTTP 401 with an empty body. Malformed JSON returns 400. Use HTTPS beyond local development.
+
+## Current account and assignment security
+
+Restart User Service after upgrading and obtain a fresh token. Send `GET http://localhost:8081/api/users/me` with `Authorization: Bearer <accessToken>`. In Postman use Authorization → Bearer Token and provide just the token. Do not save live tokens in shared collections.
+
+Example success (200), with an illustrative account ID:
+
+```json
+{"id":3,"role":"TECHNICIAN"}
+```
+
+Missing or invalid credentials return 401. A valid token for a removed or inactive account or an outdated role returns 403. Both services require their own audience and synchronized clocks.
+
+Before claiming a ticket, TicketAssignmentService forwards the verified technician token to the trusted User Service and checks the ID and role before starting the database transaction. Set `USER_SERVICE_URL` (default `http://127.0.0.1:8081`) only to a trusted destination. Redirects are disabled. `USER_SERVICE_TIMEOUT` defaults to `2s` for connection and response. Identity mismatches deny access (403). Outages and timeouts block assignment (503). Other local token checks may reflect an old role until token expiry. The assignment route currently exists only in tests.
 
 ## Local databases
 

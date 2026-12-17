@@ -1,6 +1,16 @@
 {
   "properties": [
     {
+      "name": "smartdesk.users.url",
+      "type": "java.lang.String",
+      "description": "Trusted base URL for the User Service."
+    },
+    {
+      "name": "smartdesk.users.timeout",
+      "type": "java.time.Duration",
+      "description": "Connection and response timeout for identity checks."
+    },
+    {
       "name": "smartdesk.jwt.public-key-path",
       "type": "java.lang.String",
       "description": "Path to the PEM-encoded RSA public key for JWT signature verification."

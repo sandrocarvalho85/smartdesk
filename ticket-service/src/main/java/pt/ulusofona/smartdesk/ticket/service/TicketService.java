@@ -45,7 +45,7 @@ public class TicketService {
     }
 
     @Transactional
-    public Ticket assignToMe(TicketActor actor, long id) {
+    Ticket assignToMe(TicketActor actor, long id) {
         requireRole(actor, Role.TECHNICIAN);
         Ticket ticket = findById(actor, id);
         ticket.assignTo(actor.id());
