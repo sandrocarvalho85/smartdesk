@@ -2,6 +2,19 @@
 
 SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. The User Service persists accounts and the Ticket Service models tickets and their status history. Login and ticket API endpoints are pending.
 
+## Local JWT keys
+
+From the repository root in PowerShell, with `JAVA_HOME` pointing to JDK 21, run the first command once per developer account. The second command verifies an existing pair without writing files.
+
+```powershell
+& "$env:JAVA_HOME\bin\java.exe" .\scripts\GenerateJwtKeys.java
+& "$env:JAVA_HOME\bin\java.exe" .\scripts\GenerateJwtKeys.java --verify
+```
+
+The generator creates a 3072-bit RSA pair under `~/.smartdesk/keys` and refuses to replace an existing directory. It verifies a SHA-256 signature and rejects a modified message. Keep the unencrypted PKCS#8 private key outside Git and restrict access to its owner.
+
+User Service defaults to `private.pem` and Ticket Service to the X.509 public key `public.pem` in that directory. Override the paths with `USER_JWT_PRIVATE_KEY_PATH` and `TICKET_JWT_PUBLIC_KEY_PATH` respectively. Use absolute paths with forward slashes in .env files. These settings prepare for JWT support. The current services do not yet load keys or process tokens.
+
 ## Local databases
 
 Docker Compose runs two PostgreSQL 17 instances with separate credentials and persistent volumes. Start user-db before launching the User Service and ticket-db before launching the Ticket Service.
