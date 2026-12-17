@@ -33,6 +33,7 @@ class UserAccountTests {
         UserAccount stored = em.find(UserAccount.class, account.getId());
         assertThat(stored.getFullName()).isEqualTo("Ana Silva");
         assertThat(stored.getEmail()).isEqualTo("ana@example.test");
+        assertThat(stored.passwordHash()).isEqualTo("test-hash");
         assertThat(stored.getRole()).isEqualTo(role);
         assertThat(stored.isActive()).isTrue();
         assertThat(stored.getCreatedAt()).isNotNull();

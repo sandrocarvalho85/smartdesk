@@ -46,11 +46,15 @@ public class UserAccount {
 
     public UserAccount(String fullName, String email, String passwordHash, Role role) {
         this.fullName = requireText(fullName, "fullName").strip();
-        this.email = requireText(email, "email").strip().toLowerCase(Locale.ROOT);
+        this.email = normalizeEmail(email);
         this.passwordHash = requireText(passwordHash, "passwordHash");
         this.role = Objects.requireNonNull(role, "role");
         this.active = true;
         this.createdAt = Instant.now();
+    }
+
+    public static String normalizeEmail(String email) {
+        return requireText(email, "email").strip().toLowerCase(Locale.ROOT);
     }
 
     private static String requireText(String value, String field) {
@@ -70,6 +74,10 @@ public class UserAccount {
 
     public String getEmail() {
         return email;
+    }
+
+    String passwordHash() {
+        return passwordHash;
     }
 
     public Role getRole() {
