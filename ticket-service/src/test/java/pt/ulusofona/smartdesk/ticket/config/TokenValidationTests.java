@@ -63,7 +63,8 @@ class TokenValidationTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"issuer", "audience", "role", "subject", "overflow", "expired",
-            "missingExpiry", "future", "wrongKey", "algorithm", "missingRole", "missingSubject"})
+            "missingExpiry", "future", "wrongKey", "algorithm", "missingRole", "missingSubject",
+            "missingIssueTime", "excessiveLifetime", "nonCanonicalSubject"})
     void rejectsInvalidToken(String scenario) throws Exception {
         var claims = claims();
         var pair = keys;
@@ -77,6 +78,9 @@ class TokenValidationTests {
             case "expired" -> claims.expirationTime(Date.from(Instant.now().minusSeconds(1)));
             case "missingExpiry" -> claims.expirationTime(null);
             case "future" -> claims.issueTime(Date.from(Instant.now().plusSeconds(30)));
+            case "missingIssueTime" -> claims.issueTime(null);
+            case "excessiveLifetime" -> claims.expirationTime(Date.from(Instant.now().plusSeconds(901)));
+            case "nonCanonicalSubject" -> claims.subject("042");
             case "wrongKey" -> pair = KeyPairGenerator.getInstance("RSA").generateKeyPair();
             case "algorithm" -> algorithm = JWSAlgorithm.RS512;
             case "missingRole" -> claims.claim("role", null);
