@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "smartdesk.jwt.public-key-path",
+      "type": "java.lang.String",
+      "description": "Path to the PEM-encoded RSA public key for JWT signature verification."
+    }
+  ]
+}

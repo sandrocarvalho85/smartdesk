@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.util.Locale;
@@ -74,6 +75,10 @@ public class UserAccount {
 
     public String getEmail() {
         return email;
+    }
+
+    public boolean matchesPassword(String candidate, PasswordEncoder encoder) {
+        return encoder.matches(candidate, passwordHash);
     }
 
     String passwordHash() {

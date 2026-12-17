@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "smartdesk.jwt.private-key-path",
+      "type": "java.lang.String",
+      "description": "Path to the PEM-encoded RSA private key for JWT signing."
+    }
+  ]
+}

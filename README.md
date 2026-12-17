@@ -1,6 +1,6 @@
 # SmartDesk
 
-SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. The User Service persists accounts and the Ticket Service models tickets and their status history. Login and ticket API endpoints are pending.
+SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. User Service authenticates accounts and issues access tokens. Ticket Service models tickets and their status history. Ticket endpoints and token validation are pending.
 
 ## Local JWT keys
 
@@ -13,7 +13,17 @@ From the repository root in PowerShell, with `JAVA_HOME` pointing to JDK 21, run
 
 The generator creates a 3072-bit RSA pair under `~/.smartdesk/keys` and refuses to replace an existing directory. It verifies a SHA-256 signature and rejects a modified message. Keep the unencrypted PKCS#8 private key outside Git and restrict access to its owner.
 
-User Service defaults to `private.pem` and Ticket Service to the X.509 public key `public.pem` in that directory. Override the paths with `USER_JWT_PRIVATE_KEY_PATH` and `TICKET_JWT_PUBLIC_KEY_PATH` respectively. Use absolute paths with forward slashes in .env files. These settings prepare for JWT support. The current services do not yet load keys or process tokens.
+User Service loads `private.pem` on the first successful credential check. Ticket Service reserves `public.pem` for verification. Override the paths with `USER_JWT_PRIVATE_KEY_PATH` and `TICKET_JWT_PUBLIC_KEY_PATH` respectively. Use absolute paths with forward slashes in .env files. Restart the service after key rotation.
+
+## Login
+
+After generating keys and provisioning demo accounts, send a JSON POST to `http://localhost:8081/api/auth/login`. In Postman set a local secret variable named `DEMO_ANA_PASSWORD` to the password used when Ana was created.
+
+```json
+{"email":"ana@smartdesk.test","password":"{{DEMO_ANA_PASSWORD}}"}
+```
+
+HTTP 200 returns `accessToken`, `tokenType` (Bearer) and `expiresIn` (900 seconds). Keep tokens private. The RS256 token carries issuer `smartdesk-user-service`, audience `smartdesk-ticket-service`, account ID as `sub`, stored `role`, issue time and expiry. There is no refresh token. Invalid credentials and inactive accounts return HTTP 401 with an empty body. Malformed JSON returns 400. Use HTTPS beyond local development.
 
 ## Local databases
 
