@@ -46,6 +46,18 @@ SmartDesk uses **Database per Service**. User Service owns accounts and issues J
 - **History.** The foreign key `ticket_history.ticket_id → tickets.id` links each event to exactly one ticket. SQL permits zero or more events per ticket. The application creates the first event in the same transaction as the ticket, so the normal lifecycle starts with one event. Only that event has a null previous status.
 - **Account references.** The requester, optional assignee and history actor IDs refer to accounts owned by User Service. Ticket Service uses verified identities without joining the two databases.
 
+## Course modules in SmartDesk
+
+| Module | Where to see it |
+| --- | --- |
+| 01 · Java | [Ticket](ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/domain/Ticket.java) uses an enum, a history collection and domain exceptions to enforce the ticket lifecycle. |
+| 02 · Spring Boot | [TicketController](ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/controller/TicketController.java) validates request records and delegates business rules to injected services. [ApiExceptionHandler](ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/error/ApiExceptionHandler.java) maps failures to HTTP responses. |
+| 03 · JPA and Hibernate | The [relational model](#relational-model) links tickets to events. [TicketService](ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TicketService.java) saves changes and history in one transaction. |
+| 04 · Testing | [UserAccountServiceTests](user-service/src/test/java/pt/ulusofona/smartdesk/user/service/UserAccountServiceTests.java) isolate the repository with Mockito. [Spring context tests](ticket-service/src/test/java/pt/ulusofona/smartdesk/ticket/TicketServiceApplicationTests.java) check web components, persistence and Flyway with JUnit and AssertJ. |
+| 05 · Security | The [access matrix](docs/security.md) explains how JWT validation, roles and ownership protect each operation. |
+| 06 · Microservices | [Database per Service](docs/database-per-service.md) keeps account data private while allowing technician verification through REST. |
+| 07 · Containers and CI | [Compose](docker-compose.yml) starts four containers. [GitHub Actions](.github/workflows/ci.yml) builds and tests each application independently. |
+
 ## Setup
 
 These instructions use Windows PowerShell from the repository root. Start Docker Desktop in Linux container mode. Install Git, JDK 21 with `JAVA_HOME` pointing to the JDK, and Docker Compose with support for `--wait`. The included Maven Wrappers download Maven 3.9.16. Allow internet access for the first build and image pulls. Postman is optional.
