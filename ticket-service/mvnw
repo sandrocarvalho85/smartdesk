@@ -20,6 +20,7 @@ if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
     exit 1
   fi
   (cd "$CACHE_ROOT" && jar -xf "$ARCHIVE")
+  chmod u+x "$MAVEN_HOME/bin/mvn"
   rm -f "$ARCHIVE"
 fi
 
