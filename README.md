@@ -84,6 +84,17 @@ Expect four healthy containers. User Service waits for user-db. Ticket Service w
 
 Compose activates the local demo profile to create missing accounts. Existing accounts keep their passwords. Test both health endpoints and obtain a fresh login token. Stop the stack with `docker compose stop` and resume with `docker compose up -d --wait --wait-timeout 240`. Preserve the named volumes. To return to IntelliJ while keeping the databases running, use `docker compose stop ticket-service user-service`.
 
+### Verify the Compose stack with Postman
+
+Use the login and ticket examples below with a separate bearer token per account. Keep passwords in Postman Vault and avoid saving token values in shared collections. Use the ID returned by the new request throughout this check.
+
+1. Check both health endpoints (8081 and 8082) for `UP`. Log in as Ana, Bruno, Carlos and Diana on 8081.
+2. On 8082, create a ticket as Ana (201). Check that Ana sees it in her list. Bruno must not see it in his list and should receive 404 for both the ticket and its history.
+3. Try assigning the ticket as Ana (403), then as Carlos (200). Try resolving it as Diana (403), then as Carlos (200). A second assignment by Carlos should return 409.
+4. As Ana, record the resolution and the three history entries, including their IDs, actors and timestamps.
+5. Run `docker compose stop` followed by `docker compose up -d --wait --wait-timeout 240`. Check all four services with `docker compose ps`. Refresh expired tokens if necessary.
+6. Retrieve the same ticket and history as Ana. Confirm the saved resolution, status `RESOLVED` and unchanged history in order (`OPEN`, `IN_PROGRESS`, `RESOLVED`).
+
 ## Local databases
 
 Docker Compose runs two PostgreSQL 17 instances with separate credentials and persistent volumes. Start user-db before launching the User Service and ticket-db before launching the Ticket Service.
