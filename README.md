@@ -16,6 +16,14 @@ SmartDesk is a REST application for reporting and resolving IT incidents. A requ
 
 ## Services and data ownership
 
+![SmartDesk architecture showing the HTTP client, technician identity check and two independent PostgreSQL databases](docs/architecture.svg)
+
+[Open the full-size architecture diagram](docs/architecture.svg)
+
+1. The client signs in on port 8081 and receives a signed JWT.
+2. The client sends the JWT to Ticket Service on port 8082. Ticket Service checks the signature and enforces role and ownership rules locally.
+3. Before assigning a ticket, Ticket Service also calls `GET /api/users/me` on User Service. If verification is unavailable, the request returns 503 and the ticket stays unchanged.
+
 | Application | Host URL | PostgreSQL 17 database | Host port | Application role |
 | --- | --- | --- | --- | --- |
 | [User Service](user-service/pom.xml) | http://localhost:8081 | smartdesk_users | 5433 | smartdesk_user |

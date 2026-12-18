@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" role="img" aria-labelledby="title description">
+  <title id="title">SmartDesk | Local architecture</title>
+  <desc id="description">Postman calls User Service for login and Ticket Service for tickets. Ticket Service calls User Service to verify the technician before assignment. Each service owns a separate PostgreSQL database.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #142e46; font-size: 19px }
+      .title { font-size: 34px; font-weight: bold }
+      .name { font-size: 26px; font-weight: bold }
+      .label { font-size: 16px; font-weight: bold; letter-spacing: 1.5px }
+      .small { font-size: 17px; fill: #40586c }
+      .white { fill: white }
+      .blue { fill: #1955a6 }
+      .green { fill: #006a62 }
+      .call { fill: none; stroke: #27465f; stroke-width: 3; marker-end: url(#arrow) }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M1 1L9 5L1 9Z" fill="#27465f"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="840" fill="#fff"/>
+  <text x="44" y="52" class="title">SmartDesk</text>
+  <text x="1156" y="49" text-anchor="end" class="label">LOCAL ARCHITECTURE</text>
+  <rect x="44" y="80" width="1112" height="86" rx="14" fill="#142e46"/>
+  <g transform="translate(74 103)" stroke="#82e6d6" fill="none" stroke-width="3">
+    <rect width="55" height="38" rx="5"/>
+    <path d="M0 11H55M12 18L18 24L12 30M24 30H35"/>
+  </g>
+  <text x="152" y="132" class="name white">Postman / HTTP client</text>
+  <text x="1124" y="130" text-anchor="end" class="white">USER or TECHNICIAN</text>
+
+  <rect x="24" y="258" width="1152" height="510" rx="20" fill="#f3f7fb" stroke="#96aabc" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="446" y="240" width="308" height="36" rx="18" fill="#27465f"/>
+  <text x="600" y="264" text-anchor="middle" class="label white">DOCKER COMPOSE</text>
+  <path class="call" d="M126 166V300"/>
+  <path class="call" d="M850 166V300"/>
+  <text x="151" y="200" font-weight="bold">POST /api/auth/login</text>
+  <text x="151" y="228" class="small">localhost:8081 · Returns a JWT</text>
+  <text x="875" y="200" font-weight="bold">/api/tickets</text>
+  <text x="875" y="228" class="small">localhost:8082 · Bearer JWT</text>
+
+  <g text-anchor="middle">
+    <rect x="56" y="304" width="376" height="188" rx="14" fill="#fff" stroke="#1955a6" stroke-width="2"/>
+    <text x="244" y="341" class="label blue">user-service:8081</text>
+    <text x="244" y="381" class="name">User Service</text>
+    <text x="244" y="416">Authenticates accounts</text>
+    <text x="244" y="445">Signs and validates JWTs</text>
+    <text x="244" y="475" class="small">Private RSA key · read-only</text>
+
+    <rect x="768" y="304" width="376" height="188" rx="14" fill="#fff" stroke="#006a62" stroke-width="2"/>
+    <text x="956" y="341" class="label green">ticket-service:8082</text>
+    <text x="956" y="381" class="name">Ticket Service</text>
+    <text x="956" y="416">Manages tickets and history</text>
+    <text x="956" y="445">Validates JWTs and permissions</text>
+    <text x="956" y="475" class="small">Public RSA key · read-only</text>
+
+    <text x="600" y="349" class="small">Before assignment</text>
+    <text x="600" y="382" font-weight="bold">GET /api/users/me</text>
+    <path class="call" d="M767 404H436"/>
+    <text x="600" y="437" class="small">Forwards the technician’s JWT</text>
+    <text x="600" y="462" class="small">Checks account ID and role</text>
+
+    <path class="call" d="M244 493V578"/>
+    <path class="call" d="M956 493V578"/>
+    <text x="600" y="630" class="label">DATABASE PER SERVICE</text>
+    <text x="600" y="661" class="small">Each service queries only</text>
+    <text x="600" y="686" class="small">its own database.</text>
+    <text x="600" y="735" class="small">PostgreSQL 17 · Flyway</text>
+    <g transform="translate(244 0)">
+      <text x="62" y="543" class="small">JDBC</text>
+      <path d="M-183 605V719C-183 752 183 752 183 719V605Z" fill="#e1edff" stroke="#1955a6" stroke-width="2"/>
+      <ellipse cy="605" rx="183" ry="22" fill="#bad5fa" stroke="#1955a6" stroke-width="2"/>
+      <text y="611" class="label blue">user-db:5432</text>
+      <text y="662" font-weight="bold">smartdesk_users</text>
+      <text y="693">user_accounts</text>
+      <text y="723" class="small">Host port 5433</text>
+    </g>
+    <g transform="translate(956 0)">
+      <text x="62" y="543" class="small">JDBC</text>
+      <path d="M-183 605V719C-183 752 183 752 183 719V605Z" fill="#def5ef" stroke="#006a62" stroke-width="2"/>
+      <ellipse cy="605" rx="183" ry="22" fill="#abe5d9" stroke="#006a62" stroke-width="2"/>
+      <text y="611" class="label green">ticket-db:5432</text>
+      <text y="662" font-weight="bold">smartdesk_tickets</text>
+      <text y="693">tickets · ticket_history</text>
+      <text y="723" class="small">Host port 5434</text>
+    </g>
+  </g>
+  <text x="44" y="812" class="small">Arrows show request direction. Responses return over the same connection.</text>
+  <text x="1156" y="812" class="small" text-anchor="end">Java 21 · Spring Boot</text>
+</svg>
