@@ -138,6 +138,19 @@ docker build -t smartdesk-user:local ./user-service
 
 The image runs the packaged JAR on Java 21 as UID 10001 and exposes port 8081. Supply the database connection at runtime and mount the private PEM file read-only at a path readable by UID 10001. Set USER_JWT_PRIVATE_KEY_PATH to that container path. Use a database hostname reachable from the container. The image does not include local credentials or keys.
 
+## Build the Ticket Service image
+
+Run these commands from the repository root in PowerShell. Build the image only after Maven reports BUILD SUCCESS.
+
+```powershell
+Push-Location ticket-service
+.\mvnw.cmd verify
+Pop-Location
+docker build -t smartdesk-ticket:local ./ticket-service
+```
+
+Ticket Service runs on Java 21 as UID 10001 and exposes port 8082. Supply TICKET_DB_URL, TICKET_DB_USERNAME and TICKET_DB_PASSWORD at runtime. Mount only the matching public PEM file read-only, readable by UID 10001, and set TICKET_JWT_PUBLIC_KEY_PATH to its container path. Set USER_SERVICE_URL to the User Service address on the Docker network (for example, `http://user-service:8081`) for technician verification.
+
 ## End-to-end test on Windows
 
 Use Java 21 (JAVA_HOME), PowerShell 7.4 or newer, Docker Desktop with the local postgres:17 image, and free ports 18081 and 18082. Build both JARs first. From the repository root, run:
