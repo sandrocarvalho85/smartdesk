@@ -136,6 +136,8 @@ Resume an unchanged stack with `docker compose up -d --wait --wait-timeout 240`.
 
 ## API walkthrough
 
+See the [security guide and role matrix](docs/security.md) for account permissions, JWT validation, assignment checks and access limitations.
+
 The [REST API reference](docs/api.md) covers all eight endpoints, request validation, permissions, response examples and error handling.
 
 ### Sign in
