@@ -15,3 +15,21 @@ The loopback-only server serves a fixed list of assets and forwards POST /api/au
 Check an invalid password, then each role and the sign-out button. Requesters can open and view their tickets. Technicians can claim and resolve tickets. History and changes use the real database. Sign out to change accounts. Opening index.html directly is unsupported.
 
 The dashboard loads display names from GET /api/users/display-names. Only the current account and participants in tickets visible to that account are included. Numeric IDs remain a fallback if names are unavailable.
+
+## Automated browser tests
+
+Use Node.js 24 and pnpm 11. From the repository root, install the locked development dependencies once.
+
+```sh
+pnpm --dir frontend install --frozen-lockfile
+```
+
+Windows uses installed Microsoft Edge by default. On Linux and macOS, install Chromium once with `pnpm --dir frontend exec playwright install chromium`. On Windows you can also select that installation with `$env:SMARTDESK_BROWSER = 'chromium'` in PowerShell.
+
+Run from the root after setup.
+
+```sh
+node --test frontend/tests/dashboard.test.cjs
+```
+
+Alternatively run `pnpm --dir frontend test`. Each test uses a fresh browser context. Playwright serves the local HTML, CSS and JavaScript and intercepts all API requests. No running server, Docker, credentials or database are needed. The tests cover login, logout, session expiry, requester and technician workflows, history, display names, filters, pagination and error messages. They do not validate server-side permissions or persistence.
