@@ -10,14 +10,14 @@ SmartDesk uses the **database server per service** variant of Chris Richardson's
 
 The [Compose configuration](../docker-compose.yml) runs two PostgreSQL 17 instances. Each application receives its own JDBC connection settings and application credentials. Both databases listen on port 5432 inside their respective containers.
 
-| Resource | User Service | Ticket Service |
-| --- | --- | --- |
-| Database container | `user-db` | `ticket-db` |
-| Database | `smartdesk_users` | `smartdesk_tickets` |
-| Application role | [smartdesk_user](../docker/user-db/01-create-role.sql) | [smartdesk_ticket](../docker/ticket-db/01-create-role.sql) |
-| Named volume | `user-data` | `ticket-data` |
-| Host port for local tools | 5433 | 5434 |
-| Tables created by Flyway | [user_accounts](../user-service/src/main/resources/db/migration/V1__create_user_accounts.sql) | [tickets and ticket_history](../ticket-service/src/main/resources/db/migration/V1__create_tickets_and_history.sql) |
+| Resource                  | User Service                                                                                          | Ticket Service                                                                                                             |
+|---------------------------|-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| Database container        | `user-db`                                                                                             | `ticket-db`                                                                                                                |
+| Database                  | `smartdesk_users`                                                                                     | `smartdesk_tickets`                                                                                                        |
+| Application role          | [smartdesk_user](../backend/docker/user-db/01-create-role.sql)                                        | [smartdesk_ticket](../backend/docker/ticket-db/01-create-role.sql)                                                         |
+| Named volume              | `user-data`                                                                                           | `ticket-data`                                                                                                              |
+| Host port for local tools | 5433                                                                                                  | 5434                                                                                                                       |
+| Tables created by Flyway  | [user_accounts](../backend/user-service/src/main/resources/db/migration/V1__create_user_accounts.sql) | [tickets and ticket_history](../backend/ticket-service/src/main/resources/db/migration/V1__create_tickets_and_history.sql) |
 
 In the [ER diagram](er-diagram.svg), `requester_id`, `assignee_id` and `actor_id` identify accounts outside the ticket database. PostgreSQL cannot enforce those references across the two instances. In contrast, `ticket_history.ticket_id` and `tickets.id` belong to the same database, so a foreign key prevents orphan history entries.
 
@@ -26,8 +26,8 @@ In the [ER diagram](er-diagram.svg), `requester_id`, `assignee_id` and `actor_id
 The horizontal arrow in the [architecture diagram](architecture.svg) represents the account check in step 2.
 
 1. Carlos sends `POST /api/tickets/{id}/assign` with his bearer token. Ticket Service validates the signed token and requires the TECHNICIAN role.
-2. [TechnicianVerifier](../ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TechnicianVerifier.java) forwards the token to `GET http://user-service:8081/api/users/me`. [CurrentUserService](../user-service/src/main/java/pt/ulusofona/smartdesk/user/service/CurrentUserService.java) checks the current account and role against its own database. Ticket Service compares the returned ID and role with the authenticated identity.
-3. [TicketAssignmentService](../ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TicketAssignmentService.java) calls [TicketService.assignToMe](../ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TicketService.java) only after verification succeeds. For an open ticket, one local transaction saves Carlos as the assignee, changes the status to IN_PROGRESS and records the history event.
+2. [TechnicianVerifier](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TechnicianVerifier.java) forwards the token to `GET http://user-service:8081/api/users/me`. [CurrentUserService](../backend/user-service/src/main/java/pt/ulusofona/smartdesk/user/service/CurrentUserService.java) checks the current account and role against its own database. Ticket Service compares the returned ID and role with the authenticated identity.
+3. [TicketAssignmentService](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TicketAssignmentService.java) calls [TicketService.assignToMe](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TicketService.java) only after verification succeeds. For an open ticket, one local transaction saves Carlos as the assignee, changes the status to IN_PROGRESS and records the history event.
 
 ## What does this choice cost?
 

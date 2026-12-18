@@ -16,12 +16,12 @@ User Service hashes demo passwords with BCrypt and signs JWTs with an RSA privat
 
 ## Concurrent claims and history
 
-Consider two technicians who both read the same open ticket. The [ticket entity](../ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/domain/Ticket.java) uses JPA `@Version` to detect competing updates. Only one assignment can commit against that version. The losing transaction rolls back its history event, and the API returns HTTP 409. The client should reload the ticket to see who claimed it.
+Consider two technicians who both read the same open ticket. The [ticket entity](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/domain/Ticket.java) uses JPA `@Version` to detect competing updates. Only one assignment can commit against that version. The losing transaction rolls back its history event, and the API returns HTTP 409. The client should reload the ticket to see who claimed it.
 
-This approach avoids reserving tickets while technicians view them. It works best when collisions are infrequent. Repeated claims on a popular ticket can produce repeated conflicts. The [transaction tests](../ticket-service/src/test/java/pt/ulusofona/smartdesk/ticket/service/TicketTransactionTests.java) exercise simultaneous claims and a failure after database flush.
+This approach avoids reserving tickets while technicians view them. It works best when collisions are infrequent. Repeated claims on a popular ticket can produce repeated conflicts. The [transaction tests](../backend/ticket-service/src/test/java/pt/ulusofona/smartdesk/ticket/service/TicketTransactionTests.java) exercise simultaneous claims and a failure after database flush.
 
 ## Testing and local delivery
 
-The [CI workflow](../.github/workflows/ci.yml) runs Maven verification for both services independently. H2 in PostgreSQL compatibility mode keeps persistence tests independent of Docker. The concurrency and rollback tests run on H2. Their results do not establish identical locking behavior on PostgreSQL 17. The separate [end-to-end script](../scripts/Test-EndToEnd.ps1) uses real PostgreSQL instances to check permissions, ticket history, restart persistence and token expiry.
+The [CI workflow](../.github/workflows/ci.yml) runs Maven verification for both services independently. H2 in PostgreSQL compatibility mode keeps persistence tests independent of Docker. The concurrency and rollback tests run on H2. Their results do not establish identical locking behavior on PostgreSQL 17. The separate [end-to-end script](../backend/scripts/Test-EndToEnd.ps1) uses real PostgreSQL instances to check permissions, ticket history, restart persistence and token expiry.
 
 The [Compose stack](../docker-compose.yml) runs two databases and two Java applications with health checks. Both application images run as a non-root user and copy a prebuilt JAR. After a Java change, rebuild the JAR before rebuilding the image to avoid running stale code. The local setup uses HTTP and demo accounts. Production deployment would require transport protection and a separate credential provisioning process.

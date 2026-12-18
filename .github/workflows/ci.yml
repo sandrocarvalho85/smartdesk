@@ -30,8 +30,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: ${{ matrix.service }}/pom.xml
+          cache-dependency-path: backend/${{ matrix.service }}/pom.xml
 
       - name: Build and test
-        working-directory: ${{ matrix.service }}
+        working-directory: backend/${{ matrix.service }}
         run: sh ./mvnw --batch-mode --no-transfer-progress verify

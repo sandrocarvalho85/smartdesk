@@ -10,3 +10,6 @@ out/
 *.p12
 *.jks
 SmartDesk_Initial_Files.zip
+/AGENTS.md
+/PROJECT_PLAN.md
+/docs/requirements.pdf
