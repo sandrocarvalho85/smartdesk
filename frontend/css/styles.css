@@ -134,7 +134,7 @@ header{
   background:white;
   border-bottom:1px solid var(--line)
 }
-.demo{
+.profile-role{
   font-size:12px;
   color:#6750c6;
   background:#f3f0ff;
@@ -358,18 +358,8 @@ textarea{
 dialog .primary{
   margin-top:18px
 }
-[data-variant~="choice"]{
-  width:100%;
-  margin-top:13px;
-  padding:15px;
-  text-align:left;
-  justify-content:start
-}
-[data-variant~="choice"] small{
-  display:block;
-  font-weight:400;
-  margin-top:4px
-}
+
+
 .timeline{
   border-left:2px solid #e8e4ff;
   margin:17px 7px 0;
@@ -437,7 +427,7 @@ dialog .primary{
   .mobile{
     display:flex
   }
-  .crumb,.demo,.who{
+  .crumb,.profile-role,.who{
     display:none
   }
   header{
@@ -525,3 +515,7 @@ tr[data-id]:focus-visible{
   outline:2px solid var(--purple);
   outline-offset:-3px
 }
+
+[hidden] { display: none !important }
+
+.person b, .who .row, .help { overflow-wrap: anywhere }

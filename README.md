@@ -8,7 +8,7 @@ SmartDesk is a REST application for reporting and resolving IT incidents. A requ
 
 - `backend/user-service` and `backend/ticket-service` are independent Maven applications.
 - `backend/docker` contains database initialization scripts. `backend/scripts` contains the key generator and PostgreSQL test.
-- [Frontend](frontend/README.md) is a standalone simulation. Open `frontend/index.html` in a browser. It uses fictional in-memory data and does not call either API. Use the API walkthrough for real authentication and persistence.
+- [Frontend](frontend/README.md) uses both APIs. Run `node frontend/server.mjs` with Node.js 24 and open http://127.0.0.1:8080/. Ticket changes are persisted.
 - `docs`, Docker Compose, the environment template and CI configuration are shared at the repository root.
 
 For a portable source snapshot use `git archive --format=zip --prefix=SmartDesk/ -o ../SmartDesk.zip HEAD` after committing the desired version. Extract the entire archive. Recreate local credentials and keys following Setup. Neither PostgreSQL volumes nor local secrets belong in the archive.

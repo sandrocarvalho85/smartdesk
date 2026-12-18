@@ -1,18 +1,8 @@
-function switchProfile(id) {
-  demo.switchTo(id);
-  dlg.close();
-  home();
-}
-
 const actions = new Map([
   ['home', () => home()],
   ['mine', () => home(true)],
-  ['profiles', profiles],
-  ['guide', guide],
-  ['reset', resetDemo],
-  ['confirmReset', () => { demo.reset(); dlg.close(); home(); }],
-  ['ana', () => switchProfile(0)],
-  ['carlos', () => switchProfile(1)],
+  ['logout', () => logout()],
+  ['refresh', () => runAction(async () => { await api.refresh(); home(mine); })],
   ['prev', () => { page--; rows(); }],
   ['next', () => { page++; rows(); }],
   ['new', createTicket],
@@ -24,7 +14,7 @@ document.addEventListener('click', event => {
   if (!target) return;
   const {action, id, filter: selected} = target.dataset;
   if (action) actions.get(action)?.();
-  if (id) details(Number(id));
+  if (id) runAction(() => details(Number(id)));
   if (selected !== undefined) {
     filter = Number(selected);
     page = 0;
@@ -35,5 +25,3 @@ document.addEventListener('click', event => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('tr[data-id]')) event.target.click();
 });
-
-home();

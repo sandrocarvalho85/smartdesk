@@ -15,16 +15,23 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const brand='<div class="brand row"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#5845dc"/><path d="M8 13l10-6 10 6-10 6z" fill="white"/><path d="M8 19l10 6 10-6M8 24l10 6 10-6" fill="none" stroke="#cbc5ff" stroke-width="2.4" stroke-linejoin="round"/></svg>SmartDesk</div>';
 const $ = selector => document.querySelector(selector);
 const dlg = $('dialog');
-const names = demo.people;
+const accountName = id => id == null ? 'A definir' : esc(api.name(id) || 'Conta #' + Number(id));
 const statusNames = ['Total', 'Aberto', 'Em atendimento', 'Resolvido'];
 const icons = ['ticket', 'inbox', 'clock', 'check'];
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const st = ticket => ticket.events.length;
+const st = ticket => ['', 'OPEN', 'IN_PROGRESS', 'RESOLVED'].indexOf(ticket.status);
 const when = time => new Date(time).toLocaleString('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
 });
 const badge = t => `<span class="badge" data-tone="${st(t)}">${statusNames[st(t)]}</span>`;
-const avatar = i => `<span class="avatar" data-tone="${i===1?2:0}">${names[i][0]}</span>`;
+function initials(id) {
+  const name = api.name(id);
+  if (!name) return '?';
+  const words = name.split(/\s+/);
+  const last = words.length > 1 ? words.at(-1)[0] : '';
+  return esc((words[0][0] + last).toUpperCase());
+}
+const avatar = i => `<span class="avatar" data-tone="${i===api.actor?2:0}">${initials(i)}</span>`;
 const btn = (label, action, k='', cls='', variant='') =>
   `<button type="button" class="${cls}" data-variant="${variant}" data-action="${action}">${k?icon(k):''}${label}</button>`;
 const arrow = (k, action, label, disabled=false) =>

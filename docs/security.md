@@ -51,6 +51,8 @@ The [User Service decoder](../backend/user-service/src/main/java/pt/ulusofona/sm
 
 A valid signature establishes what User Service signed at login. The account may have been disabled or its role changed since then.
 
+The authenticated `GET /api/users/display-names` endpoint returns an ID-to-name map for the active caller and participants in their visible tickets. User Service forwards the bearer token to Ticket Service for this read-only list. If the lookup fails, only the caller’s own name is returned.
+
 Before claiming a ticket, [TechnicianVerifier](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TechnicianVerifier.java) forwards the technician's bearer token to `GET /api/users/me`. [CurrentUserService](../backend/user-service/src/main/java/pt/ulusofona/smartdesk/user/service/CurrentUserService.java) checks that the account still exists, is active and has the token's role. Ticket Service requires the same account ID and the TECHNICIAN role before starting the assignment transaction.
 
 - An invalid token at Ticket Service returns 401. A requester, a rejected account check or a mismatched identity returns 403.

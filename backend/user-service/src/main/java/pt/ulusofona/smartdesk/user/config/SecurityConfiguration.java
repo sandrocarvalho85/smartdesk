@@ -29,7 +29,7 @@ public class SecurityConfiguration {
                         .requestMatchers(login).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health",
                                 "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/users/me", "/api/users/display-names").authenticated()
                         .anyRequest().denyAll())
                 .build();
     }

@@ -48,6 +48,7 @@ services:
       USER_DB_USERNAME: smartdesk_user
       USER_DB_PASSWORD: ${USER_DB_PASSWORD:?Set USER_DB_PASSWORD in .env}
       USER_JWT_PRIVATE_KEY_PATH: /run/keys/private.pem
+      TICKET_SERVICE_URL: http://ticket-service:8082
       SPRING_PROFILES_ACTIVE: demo
       DEMO_ANA_PASSWORD: ${DEMO_ANA_PASSWORD:?Set DEMO_ANA_PASSWORD in .env}
       DEMO_BRUNO_PASSWORD: ${DEMO_BRUNO_PASSWORD:?Set DEMO_BRUNO_PASSWORD in .env}
