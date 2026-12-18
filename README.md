@@ -31,6 +31,17 @@ SmartDesk is a REST application for reporting and resolving IT incidents. A requ
 
 SmartDesk uses **Database per Service**. User Service owns accounts and issues JWTs. Ticket Service owns tickets and their history. Each service runs its own Flyway migrations and validates its JPA mappings with Hibernate. Ticket Service stores account IDs as external references and calls User Service over HTTP to verify a technician before assignment. This keeps database schemas independent but makes assignment depend on User Service availability.
 
+## Relational model
+
+![User accounts in one database and the one-to-many relationship between tickets and history in the other](docs/er-diagram.svg)
+
+[Open the full-size ER diagram](docs/er-diagram.svg) · [User migration](user-service/src/main/resources/db/migration/V1__create_user_accounts.sql) · [Ticket migration](ticket-service/src/main/resources/db/migration/V1__create_tickets_and_history.sql)
+
+- **Accounts.** Each account has a unique, lowercase, trimmed email and a role of `USER` or `TECHNICIAN`. New accounts default to active.
+- **Tickets.** A requester can open multiple tickets. An open ticket has no assignee. A ticket in progress requires an assignee. Resolution also requires a solution and a timestamp. The `version` column supports optimistic locking.
+- **History.** The foreign key `ticket_history.ticket_id → tickets.id` links each event to exactly one ticket. SQL permits zero or more events per ticket. The application creates the first event in the same transaction as the ticket, so the normal lifecycle starts with one event. Only that event has a null previous status.
+- **Account references.** The requester, optional assignee and history actor IDs refer to accounts owned by User Service. Ticket Service uses verified identities without joining the two databases.
+
 ## Setup
 
 These instructions use Windows PowerShell from the repository root. Start Docker Desktop in Linux container mode. Install Git, JDK 21 with `JAVA_HOME` pointing to the JDK, and Docker Compose with support for `--wait`. The included Maven Wrappers download Maven 3.9.16. Allow internet access for the first build and image pulls. Postman is optional.

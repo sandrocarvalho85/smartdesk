@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="836" viewBox="0 0 1320 836" role="img" aria-labelledby="title desc">
+  <title id="title">SmartDesk | Entity relationship diagram</title>
+  <desc id="desc">User Service owns user_accounts. Ticket Service owns tickets and ticket_history. Each history row belongs to exactly one ticket. Account identifiers are external references without foreign keys.</desc>
+  <style>
+    text { font: 18px Arial, sans-serif; fill: #142e46 }
+    .heading { font-size: 32px; font-weight: bold }
+    .name { font-size: 24px; font-weight: bold; fill: white }
+    .tag { font-size: 15px; font-weight: bold; fill: #265878 }
+    .type { font-size: 16px; fill: #39546a }
+    .db { font-size: 21px; font-weight: bold }
+  </style>
+  <rect width="1320" height="836" fill="white"/>
+  <text x="32" y="53" class="heading">SmartDesk</text>
+  <text x="1288" y="50" text-anchor="end" class="tag">ENTITY RELATIONSHIP DIAGRAM   /   POSTGRESQL 17</text>
+  <rect x="22" y="87" width="404" height="646" rx="18" fill="#edf4ff"/>
+  <rect x="446" y="87" width="852" height="646" rx="18" fill="#eaf7f4"/>
+  <text x="44" y="122" class="db">smartdesk_users</text>
+  <text x="44" y="148" class="type">User Service</text>
+  <text x="468" y="122" class="db">smartdesk_tickets</text>
+  <text x="468" y="148" class="type">Ticket Service</text>
+  <g transform="translate(44 168)">
+    <rect width="360" height="329" rx="10" fill="white" stroke="#1955a6"/>
+    <path d="M0 10Q0 0 10 0H350Q360 0 360 10V54H0Z" fill="#1955a6"/>
+    <text x="18" y="35" class="name">user_accounts</text>
+    <g transform="translate(0 54)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#1955a6">PK</text>
+      <text x="58" y="26">id</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 93)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">full_name</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(120)</text>
+    </g>
+    <g transform="translate(0 132)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#1955a6">UQ</text>
+      <text x="58" y="26">email</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(255)</text>
+    </g>
+    <g transform="translate(0 171)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">password_hash</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(255)</text>
+    </g>
+    <g transform="translate(0 210)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">role</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(20)</text>
+    </g>
+    <g transform="translate(0 249)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">active</text>
+      <text x="348" y="26" text-anchor="end" class="type">BOOLEAN</text>
+    </g>
+    <g transform="translate(0 288)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">created_at</text>
+      <text x="348" y="26" text-anchor="end" class="type">TIMESTAMPTZ</text>
+    </g>
+  </g>
+  <g transform="translate(468 168)">
+    <rect width="360" height="485" rx="10" fill="white" stroke="#006a62"/>
+    <path d="M0 10Q0 0 10 0H350Q360 0 360 10V54H0Z" fill="#006a62"/>
+    <text x="18" y="35" class="name">tickets</text>
+    <g transform="translate(0 54)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#006a62">PK</text>
+      <text x="58" y="26">id</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 93)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">title</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(150)</text>
+    </g>
+    <g transform="translate(0 132)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">description</text>
+      <text x="348" y="26" text-anchor="end" class="type">TEXT</text>
+    </g>
+    <g transform="translate(0 171)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#006a62">EXT</text>
+      <text x="58" y="26">requester_id</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 210)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#006a62">EXT</text>
+      <text x="58" y="26">assignee_id?</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 249)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">status</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(20)</text>
+    </g>
+    <g transform="translate(0 288)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">resolution?</text>
+      <text x="348" y="26" text-anchor="end" class="type">TEXT</text>
+    </g>
+    <g transform="translate(0 327)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">created_at</text>
+      <text x="348" y="26" text-anchor="end" class="type">TIMESTAMPTZ</text>
+    </g>
+    <g transform="translate(0 366)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">updated_at</text>
+      <text x="348" y="26" text-anchor="end" class="type">TIMESTAMPTZ</text>
+    </g>
+    <g transform="translate(0 405)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">resolved_at?</text>
+      <text x="348" y="26" text-anchor="end" class="type">TIMESTAMPTZ</text>
+    </g>
+    <g transform="translate(0 444)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">version</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+  </g>
+  <g transform="translate(916 168)">
+    <rect width="360" height="290" rx="10" fill="white" stroke="#006a62"/>
+    <path d="M0 10Q0 0 10 0H350Q360 0 360 10V54H0Z" fill="#006a62"/>
+    <text x="18" y="35" class="name">ticket_history</text>
+    <g transform="translate(0 54)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#006a62">PK</text>
+      <text x="58" y="26">id</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 93)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#006a62">FK</text>
+      <text x="58" y="26">ticket_id</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 132)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="13" y="26" class="tag" fill="#006a62">EXT</text>
+      <text x="58" y="26">actor_id</text>
+      <text x="348" y="26" text-anchor="end" class="type">BIGINT</text>
+    </g>
+    <g transform="translate(0 171)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">previous_status?</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(20)</text>
+    </g>
+    <g transform="translate(0 210)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">new_status</text>
+      <text x="348" y="26" text-anchor="end" class="type">VARCHAR(20)</text>
+    </g>
+    <g transform="translate(0 249)">
+      <path d="M1 0H359" stroke="#d7e2ea"/>
+      <text x="58" y="26">changed_at</text>
+      <text x="348" y="26" text-anchor="end" class="type">TIMESTAMPTZ</text>
+    </g>
+  </g>
+  <path d="M828 242H872V281H916" stroke="#174c51" stroke-width="3" fill="none"/>
+  <text x="846" y="230" font-weight="bold">1</text>
+  <text x="878" y="308" font-weight="bold">0..*</text>
+  <text x="44" y="554" class="db">External account IDs</text>
+  <text x="44" y="590">requester_id · assignee_id · actor_id</text>
+  <text x="44" y="628">These values refer to user_accounts.id</text>
+  <text x="44" y="655">across the service boundary. PostgreSQL</text>
+  <text x="44" y="682">does not enforce a cross-database FK.</text>
+  <text x="916" y="510" class="db">One ticket, many events</text>
+  <text x="916" y="546">Every event belongs to one ticket.</text>
+  <text x="916" y="575">The database permits zero events.</text>
+  <text x="916" y="604">The application records OPEN when</text>
+  <text x="916" y="633">it creates a ticket.</text>
+  <text x="468" y="702" class="tag">OPEN   →   IN_PROGRESS   →   RESOLVED</text>
+  <text x="32" y="774">PK = primary key      FK = foreign key      UQ = unique      EXT = external account ID      ? = nullable field</text>
+  <text x="32" y="807" class="type">All other fields are required. Each primary key is an identity column. TIMESTAMPTZ means timestamp with time zone.</text>
+</svg>
