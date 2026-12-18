@@ -1,10 +1,70 @@
-# SmartDesk
+# SmartDesk — IT Helpdesk
 
-SmartDesk is an IT helpdesk project. Both Spring Boot applications expose health checks. User Service authenticates accounts and issues access tokens. Ticket Service models tickets and their status history. Both services validate JWTs. The ticket API supports opening, reading, claiming and resolving tickets.
+SmartDesk is a REST application for reporting and resolving IT incidents. A requester can follow a ticket from the initial report to the technician's resolution. Both services run independently with Java 21 and Spring Boot. The demonstration uses Postman or another HTTP client.
 
-## Local JWT keys
+[Setup](#setup) · [Run with Docker Compose](#run-with-docker-compose) · [API walkthrough](#api-walkthrough) · [Tests and CI](#tests-and-ci) · [IntelliJ](#run-with-intellij-or-java)
 
-From the repository root in PowerShell, with `JAVA_HOME` pointing to JDK 21, run the first command once per developer account. The second command verifies an existing pair without writing files.
+## Five main use cases
+
+| Task | Who | Result |
+| --- | --- | --- |
+| Sign in | Both roles | Obtain a signed access token valid for 15 minutes. |
+| Open a ticket | USER | Record an incident with a title and description. |
+| Consult tickets | Both roles | Read a list, ticket details and status history. Users see their own tickets. Technicians see all tickets. |
+| Claim a ticket | TECHNICIAN | Become the assignee and move an open ticket to IN_PROGRESS. |
+| Resolve a ticket | Assigned TECHNICIAN | Record the solution and move the ticket to RESOLVED. |
+
+## Services and data ownership
+
+| Application | Host URL | PostgreSQL 17 database | Host port | Application role |
+| --- | --- | --- | --- | --- |
+| [User Service](user-service/pom.xml) | http://localhost:8081 | smartdesk_users | 5433 | smartdesk_user |
+| [Ticket Service](ticket-service/pom.xml) | http://localhost:8082 | smartdesk_tickets | 5434 | smartdesk_ticket |
+
+SmartDesk uses **Database per Service**. User Service owns accounts and issues JWTs. Ticket Service owns tickets and their history. Each service runs its own Flyway migrations and validates its JPA mappings with Hibernate. Ticket Service stores account IDs as external references and calls User Service over HTTP to verify a technician before assignment. This keeps database schemas independent but makes assignment depend on User Service availability.
+
+## Setup
+
+These instructions use Windows PowerShell from the repository root. Start Docker Desktop in Linux container mode. Install Git, JDK 21 with `JAVA_HOME` pointing to the JDK, and Docker Compose with support for `--wait`. The included Maven Wrappers download Maven 3.9.16. Allow internet access for the first build and image pulls. Postman is optional.
+
+```powershell
+git clone https://github.com/sandrocarvalho85/smartdesk.git
+cd smartdesk
+```
+
+Skip cloning if you already have the project. Check your environment before building.
+
+```powershell
+java -version
+javac -version
+docker version
+docker compose version
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+### Local credentials
+
+Edit only your local `.env` file. Fill all eight password fields listed in [the template](.env.example). Compose validates them even for database-only startup. Use distinct random passwords. A 32-character alphanumeric value per entry avoids quoting differences between Compose and Spring properties. Keep the file, tokens and private keys out of Git.
+
+| Database | Administrator password | Application password |
+| --- | --- | --- |
+| user-db | USER_DB_ADMIN_PASSWORD | USER_DB_PASSWORD |
+| ticket-db | TICKET_DB_ADMIN_PASSWORD | TICKET_DB_PASSWORD |
+
+Reserve administrator credentials for PostgreSQL initialization. Demo passwords must fit within 72 UTF-8 bytes.
+
+| Email | Role | Password variable |
+|---|---|---|
+| ana@smartdesk.test | USER | DEMO_ANA_PASSWORD |
+| bruno@smartdesk.test | USER | DEMO_BRUNO_PASSWORD |
+| carlos@smartdesk.test | TECHNICIAN | DEMO_CARLOS_PASSWORD |
+| diana@smartdesk.test | TECHNICIAN | DEMO_DIANA_PASSWORD |
+
+Compose enables the `demo` profile. It inserts missing accounts with BCrypt password hashes. Existing accounts keep their roles and passwords. PostgreSQL initialization scripts run only on empty volumes. Changing `.env` alone does not reset existing database or account passwords.
+
+### Local JWT keys
+
+From the repository root in PowerShell, with `JAVA_HOME` pointing to JDK 21, run the first command only if you have no key pair. For an existing installation, run only the second command to verify the pair.
 
 ```powershell
 & "$env:JAVA_HOME\bin\java.exe" .\scripts\GenerateJwtKeys.java
@@ -15,17 +75,108 @@ The generator creates a 3072-bit RSA pair under `~/.smartdesk/keys` and refuses 
 
 User Service loads `private.pem` on demand and derives its verification key. Ticket Service uses `public.pem` for verification. Override the paths with `USER_JWT_PRIVATE_KEY_PATH` and `TICKET_JWT_PUBLIC_KEY_PATH` respectively. Use absolute paths with forward slashes in .env files. Restart both services after key rotation.
 
-## Login
+Compose mounts each key read-only. For a custom key directory, set `SMARTDESK_KEYS_DIR` to an absolute path containing both PEM files. Make sure the mounted files are readable by container UID 10001.
 
-After generating keys and provisioning demo accounts, send a JSON POST to `http://localhost:8081/api/auth/login`. In Postman set a local secret variable named `DEMO_ANA_PASSWORD` to the password used when Ana was created.
+## Run with Docker Compose
+
+Stop any IntelliJ applications using ports 8081 and 8082. The [Compose file](docker-compose.yml) binds all four host ports to loopback. Run the following steps from the repository root.
+
+### Build and test both JARs
+
+The [User Service Dockerfile](user-service/Dockerfile) and [Ticket Service Dockerfile](ticket-service/Dockerfile) package the JARs from their respective `target` directories. Repeat this step after Java changes. Continue only if both builds report `BUILD SUCCESS`.
+
+```powershell
+foreach ($service in 'user-service', 'ticket-service') {
+    Push-Location $service
+    try {
+        .\mvnw.cmd verify
+        if ($LASTEXITCODE -ne 0) { throw "Build failed for $service" }
+    } finally { Pop-Location }
+}
+```
+
+### Start and check the stack
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 240
+docker compose ps
+```
+
+Expect four healthy containers. User Service waits for user-db. Ticket Service waits for ticket-db and User Service. Both applications run as UID 10001. They reach their databases on port 5432 and communicate at `http://user-service:8081` inside the Compose network.
+
+Open [User Service health](http://localhost:8081/actuator/health) and [Ticket Service health](http://localhost:8082/actuator/health). Both should return `"status": "UP"`. If startup fails, inspect `docker compose ps -a` and `docker compose logs --tail 80 user-service ticket-service`. Check for missing JARs, occupied ports, key paths and mismatched credentials. Redact sensitive values before sharing logs.
+
+### Stop and resume
+
+```powershell
+docker compose stop
+```
+
+Resume an unchanged stack with `docker compose up -d --wait --wait-timeout 240`. Preserve the named volumes to retain tickets and accounts. To build just one image after packaging its JAR, use `docker compose build user-service` or `docker compose build ticket-service`.
+
+## API walkthrough
+
+### Sign in
+
+In Postman, choose **POST** `http://localhost:8081/api/auth/login`, **No Auth** and **Body → raw → JSON**. Create a local Vault secret named `DEMO_ANA_PASSWORD` with Ana's original demo password. Postman Vault is separate from the project's `.env` file.
 
 ```json
-{"email":"ana@smartdesk.test","password":"{{DEMO_ANA_PASSWORD}}"}
+{"email":"ana@smartdesk.test","password":"{{vault:DEMO_ANA_PASSWORD}}"}
 ```
 
 HTTP 200 returns `accessToken`, `tokenType` (Bearer) and `expiresIn` (900 seconds). Keep tokens private. The RS256 token carries issuer `smartdesk-user-service`, audiences `smartdesk-ticket-service` and `smartdesk-user-service`, account ID as `sub`, stored `role`, issue time and expiry. There is no refresh token. Invalid credentials and inactive accounts return HTTP 401 with the same generic JSON message. Malformed JSON returns 400. Use HTTPS beyond local development.
 
-## API errors
+For each other account, change both the email and the Vault secret name. Send the token for the acting account on every protected request. For JSON requests, use `Content-Type: application/json`.
+
+### Verify identity
+
+Send `GET http://localhost:8081/api/users/me` with `Authorization: Bearer <accessToken>`. In Postman use Authorization → Bearer Token and provide just the token. Do not save live tokens in shared collections.
+
+Example success (200), with an illustrative account ID:
+
+```json
+{"id":3,"role":"TECHNICIAN"}
+```
+
+Missing or invalid credentials return 401. A valid token for a removed or inactive account or an outdated role returns 403. Both services require their own audience and synchronized clocks.
+
+Before claiming a ticket, TicketAssignmentService forwards the verified technician token to the trusted User Service and checks the ID and role before starting the database transaction. Set `USER_SERVICE_URL` (default `http://127.0.0.1:8081`) only to a trusted destination. Redirects are disabled. `USER_SERVICE_TIMEOUT` defaults to `2s` for connection and response. Identity mismatches deny access (403). Outages and timeouts block assignment (503). Other local token checks may reflect an old role until token expiry.
+
+### Ticket operations
+
+Append each path to `http://localhost:8082`. Send a fresh Bearer token on every request. Use JSON for creation and resolution. IDs below are placeholders. Use the actual ID returned on creation.
+
+| Method | Path | Authorization | Success |
+|---|---|---|---|
+| POST | /api/tickets | USER | 201 and Location header |
+| GET | /api/tickets | USER sees own tickets, TECHNICIAN sees all | 200 array |
+| GET | /api/tickets/{id} | Requester or TECHNICIAN | 200 ticket |
+| GET | /api/tickets/{id}/history | Requester or TECHNICIAN | 200 ordered transitions |
+| POST | /api/tickets/{id}/assign | Active TECHNICIAN claims an open ticket, no body | 200 updated ticket |
+| PATCH | /api/tickets/{id}/status | Assigned TECHNICIAN | 200 updated ticket |
+
+**POST** `http://localhost:8082/api/tickets` as Ana with a title of 5–150 characters and description of 10–4000 characters after trimming:
+
+```json
+{"title":"Printer offline","description":"Cannot print monthly reports"}
+```
+
+As Carlos, send **POST** `http://localhost:8082/api/tickets/{id}/assign` without a body. Then send **PATCH** `http://localhost:8082/api/tickets/{id}/status` with this body. Only RESOLVED is accepted and resolution must contain 10–4000 characters after trimming.
+
+```json
+{"status":"RESOLVED","resolution":"Printer reconnected"}
+```
+
+As Ana, read the history and check the newStatus sequence OPEN, IN_PROGRESS, RESOLVED. As Bruno, the ticket and its history should both return 404. Requester, assignee and actor identities are derived from the token.
+
+### Ticket lifecycle
+
+The Ticket Service migration `V1__create_tickets_and_history.sql` creates `tickets` and `ticket_history`. Each ticket starts unassigned in `OPEN`. Claiming it sets the assignee and changes the status to `IN_PROGRESS`. Only the same assignee ID can resolve it, and a resolution is required. `RESOLVED` is final.
+
+Opening, assignment and resolution each append a history entry. The local foreign key links each entry to its ticket. Requester, assignee and actor IDs are external references. The service layer uses verified token identities and enforces roles. JPA optimistic locking rejects updates based on stale versions.
+
+### API errors
 
 Both services return the following JSON structure for handled API errors. The path excludes query parameters. Clients should use the HTTP status for decisions.
 
@@ -48,45 +199,9 @@ Both services return the following JSON structure for handled API errors. The pa
 | 409 | Invalid ticket transition or concurrent change. Reload the ticket before retrying. |
 | 503 | User Service could not verify the technician. Retry later. |
 
-## Current account and assignment security
-
-Restart User Service after upgrading and obtain a fresh token. Send `GET http://localhost:8081/api/users/me` with `Authorization: Bearer <accessToken>`. In Postman use Authorization → Bearer Token and provide just the token. Do not save live tokens in shared collections.
-
-Example success (200), with an illustrative account ID:
-
-```json
-{"id":3,"role":"TECHNICIAN"}
-```
-
-Missing or invalid credentials return 401. A valid token for a removed or inactive account or an outdated role returns 403. Both services require their own audience and synchronized clocks.
-
-Before claiming a ticket, TicketAssignmentService forwards the verified technician token to the trusted User Service and checks the ID and role before starting the database transaction. Set `USER_SERVICE_URL` (default `http://127.0.0.1:8081`) only to a trusted destination. Redirects are disabled. `USER_SERVICE_TIMEOUT` defaults to `2s` for connection and response. Identity mismatches deny access (403). Outages and timeouts block assignment (503). Other local token checks may reflect an old role until token expiry. Use the assignment endpoint below with a fresh technician token.
-
-## Full local stack with Docker Compose
-
-Use Docker Desktop with Linux containers, Docker Compose v2 or newer, Java 21 and PowerShell. From the repository root, copy `.env.example` to `.env` only on a fresh checkout. Fill all four database and four demo passwords. Keep existing credentials for existing volumes. Generate or verify the RSA keys as described above. Compose defaults to the current user's `.smartdesk/keys` directory. To override it, set SMARTDESK_KEYS_DIR to an absolute directory containing private.pem and public.pem.
-
-Stop any IntelliJ instances on ports 8081 and 8082. Build the two executable JARs before the first start and after Java changes. Run each step only after the previous one succeeds.
-
-```powershell
-Push-Location user-service
-.\mvnw.cmd verify
-Pop-Location
-Push-Location ticket-service
-.\mvnw.cmd verify
-Pop-Location
-docker compose config --quiet
-docker compose up -d --build --wait --wait-timeout 240
-docker compose ps
-```
-
-Expect four healthy containers. User Service waits for user-db. Ticket Service waits for ticket-db and User Service. The applications use the internal database port 5432 and communicate via HTTP at `http://user-service:8081`. Host ports 5433, 5434, 8081 and 8082 bind to loopback. Only User Service receives the private key. Ticket Service receives the public key. Both mounts are read-only.
-
-Compose activates the local demo profile to create missing accounts. Existing accounts keep their passwords. Test both health endpoints and obtain a fresh login token. Stop the stack with `docker compose stop` and resume with `docker compose up -d --wait --wait-timeout 240`. Preserve the named volumes. To return to IntelliJ while keeping the databases running, use `docker compose stop ticket-service user-service`.
-
 ### Verify the Compose stack with Postman
 
-Use the login and ticket examples below with a separate bearer token per account. Keep passwords in Postman Vault and avoid saving token values in shared collections. Use the ID returned by the new request throughout this check.
+Use the login and ticket examples above with a separate bearer token per account. Keep passwords in Postman Vault and avoid saving token values in shared collections. Use the ID returned by the new request throughout this check.
 
 1. Check both health endpoints (8081 and 8082) for `UP`. Log in as Ana, Bruno, Carlos and Diana on 8081.
 2. On 8082, create a ticket as Ana (201). Check that Ana sees it in her list. Bruno must not see it in his list and should receive 404 for both the ticket and its history.
@@ -95,112 +210,22 @@ Use the login and ticket examples below with a separate bearer token per account
 5. Run `docker compose stop` followed by `docker compose up -d --wait --wait-timeout 240`. Check all four services with `docker compose ps`. Refresh expired tokens if necessary.
 6. Retrieve the same ticket and history as Ana. Confirm the saved resolution, status `RESOLVED` and unchanged history in order (`OPEN`, `IN_PROGRESS`, `RESOLVED`).
 
-## Local databases
+## Tests and CI
 
-Docker Compose runs two PostgreSQL 17 instances with separate credentials and persistent volumes. Start user-db before launching the User Service and ticket-db before launching the Ticket Service.
-
-Compose validates all eight password variables even when starting a single service. Reserve the admin passwords for database administration. Never commit the local file.
-
-From the repository root, run:
-
-```powershell
-docker compose up -d --wait user-db ticket-db
-docker compose ps
-```
-
-In IntelliJ IDEA, create PostgreSQL data sources at `127.0.0.1` using the following application credentials. Each health check runs a SQL query as the corresponding application role.
-
-| Service | Host port | Database | Role | Password variable |
-|---|---|---|---|---|
-| user-db | 5433 | smartdesk_users | smartdesk_user | USER_DB_PASSWORD |
-| ticket-db | 5434 | smartdesk_tickets | smartdesk_ticket | TICKET_DB_PASSWORD |
-
-Use `docker compose stop user-db ticket-db` to stop both databases. The named volumes retain their data. PostgreSQL runs each initialization script only on an empty volume. Editing passwords in `.env` alone does not rotate existing database credentials.
-
-Both services read local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the corresponding service directory. Environment variables override file values. Override the JDBC URL, username and password using `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` for users, or `TICKET_DB_URL`, `TICKET_DB_USERNAME` and `TICKET_DB_PASSWORD` for tickets. Flyway manages schema changes independently in each database and Hibernate validates mappings.
-
-Both services run context tests with isolated H2 databases in PostgreSQL compatibility mode. Run `.\mvnw.cmd verify` in each service directory without requiring Docker. For a live database check, start each service and inspect its startup log for the PostgreSQL connection and Flyway initialization.
-
-Migration `V1__create_user_accounts.sql` creates the empty `user_accounts` table. Account emails are stored in lowercase and must be unique.
-
-## Ticket API
-
-Use `http://localhost:8082/api/tickets` as the base URL. Send a fresh Bearer token on every request. Use JSON for creation and resolution. IDs below are placeholders. Use the actual ID returned on creation.
-
-| Method | Path | Authorization | Success |
-|---|---|---|---|
-| POST | /api/tickets | USER | 201 and Location header |
-| GET | /api/tickets | USER sees own tickets, TECHNICIAN sees all | 200 array |
-| GET | /api/tickets/{id} | Requester or TECHNICIAN | 200 ticket |
-| GET | /api/tickets/{id}/history | Requester or TECHNICIAN | 200 ordered transitions |
-| POST | /api/tickets/{id}/assign | Active TECHNICIAN claims an open ticket, no body | 200 updated ticket |
-| PATCH | /api/tickets/{id}/status | Assigned TECHNICIAN | 200 updated ticket |
-
-Create as Ana with a title of 5–150 characters and description of 10–4000 characters after trimming:
-
-```json
-{"title":"Printer offline","description":"Cannot print monthly reports"}
-```
-
-As Carlos, claim the returned ticket and then send this PATCH body. Only RESOLVED is accepted and resolution must contain 10–4000 characters after trimming.
-
-```json
-{"status":"RESOLVED","resolution":"Printer reconnected"}
-```
-
-As Ana, read the history and check the newStatus sequence OPEN, IN_PROGRESS, RESOLVED. As Bruno, the ticket and its history should both return 404. Requester, assignee and actor identities are derived from the token. Invalid input returns 400, invalid authentication 401, forbidden operations 403, missing or hidden tickets 404, invalid lifecycle transitions 409 and unavailable identity verification 503.
-
-## Ticket lifecycle
-
-The Ticket Service migration `V1__create_tickets_and_history.sql` creates `tickets` and `ticket_history`. Each ticket starts unassigned in `OPEN`. Claiming it sets the assignee and changes the status to `IN_PROGRESS`. Only the same assignee ID can resolve it, and a resolution is required. `RESOLVED` is final.
-
-Opening, assignment and resolution each append a history entry. The local foreign key links each entry to its ticket. Requester, assignee and actor IDs are external references. The service layer uses verified token identities and enforces roles. JPA optimistic locking rejects updates based on stale versions.
-
-Run `.\mvnw.cmd verify` in ticket-service to test transitions, persistence, history ordering, invalid states, the foreign key and stale updates.
-
-## Build the User Service image
-
-From the repository root in PowerShell, run these steps after each source change. Continue to the Docker build only if Maven reports BUILD SUCCESS.
-
-```powershell
-Push-Location user-service
-.\mvnw.cmd verify
-Pop-Location
-docker build -t smartdesk-user:local ./user-service
-```
-
-The image runs the packaged JAR on Java 21 as UID 10001 and exposes port 8081. Supply the database connection at runtime and mount the private PEM file read-only at a path readable by UID 10001. Set USER_JWT_PRIVATE_KEY_PATH to that container path. Use a database hostname reachable from the container. The image does not include local credentials or keys.
-
-## Build the Ticket Service image
-
-Run these commands from the repository root in PowerShell. Build the image only after Maven reports BUILD SUCCESS.
-
-```powershell
-Push-Location ticket-service
-.\mvnw.cmd verify
-Pop-Location
-docker build -t smartdesk-ticket:local ./ticket-service
-```
-
-Ticket Service runs on Java 21 as UID 10001 and exposes port 8082. Supply TICKET_DB_URL, TICKET_DB_USERNAME and TICKET_DB_PASSWORD at runtime. Mount only the matching public PEM file read-only, readable by UID 10001, and set TICKET_JWT_PUBLIC_KEY_PATH to its container path. Set USER_SERVICE_URL to the User Service address on the Docker network (for example, `http://user-service:8081`) for technician verification.
-
-## Continuous integration
+### Maven and GitHub Actions
 
 The [SmartDesk CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests targeting main and manual dispatch. In GitHub, open **Actions → SmartDesk CI** and select a run. Check both **Verify user-service** and **Verify ticket-service**. Each job runs its own Maven Wrapper on Ubuntu with Temurin 21. Both jobs report results even if one fails.
 
 The Maven tests use isolated test data, H2 and test keys. No local .env file, production credentials or running Compose stack is required. To reproduce a job, run `sh ./mvnw --batch-mode --no-transfer-progress verify` in the service directory on Linux or `.\mvnw.cmd verify` on Windows. The PostgreSQL end-to-end check below runs separately.
 
-## End-to-end test on Windows
+The Maven suites cover domain rules, persistence, Spring contexts, request validation, signed tokens and authorization. The assignment tests verify optimistic locking and transaction rollback using H2 in PostgreSQL compatibility mode.
+
+### End-to-end test on Windows
 
 Use Java 21 (JAVA_HOME), PowerShell 7.4 or newer, Docker Desktop with the local postgres:17 image, and free ports 18081 and 18082. Build both JARs first. From the repository root, run:
 
 ```powershell
-Push-Location user-service
-.\mvnw.cmd verify
-Pop-Location
-Push-Location ticket-service
-.\mvnw.cmd verify
-Pop-Location
+docker pull postgres:17
 pwsh -NoProfile -File .\scripts\Test-EndToEnd.ps1
 ```
 
@@ -208,41 +233,24 @@ Run the script in a separate process as shown because it sets test environment v
 
 The test logs in four accounts, checks requester isolation and technician permissions, and verifies the resolution and ordered history after restarting Ticket Service. A separate six-second test token must work on both services before expiry and return 401 on both afterwards. Normal login tokens still last 900 seconds. Expect `End-to-end checks passed`. The script stops its own processes and containers and removes temporary keys on exit.
 
-## Local demo accounts
+## Run with IntelliJ or Java
 
-Set four distinct random passwords in the local `.env` file before the first demo run. Use at most 72 UTF-8 bytes per password. Keep these separate from the database credentials.
-
-| Email | Role | Password variable |
-|---|---|---|
-| ana@smartdesk.test | USER | DEMO_ANA_PASSWORD |
-| bruno@smartdesk.test | USER | DEMO_BRUNO_PASSWORD |
-| carlos@smartdesk.test | TECHNICIAN | DEMO_CARLOS_PASSWORD |
-| diana@smartdesk.test | TECHNICIAN | DEMO_DIANA_PASSWORD |
-
-In the IntelliJ run configuration for UserServiceApplication, add `--spring.profiles.active=demo` to Program arguments for one local run. Alternatively, append the same argument to the User Service JAR command below. Stop any previous instance on the same port first.
-
-The demo profile creates missing accounts in one transaction using BCrypt hashes. Existing accounts are left untouched, including their passwords and roles. Remove the argument for normal startup. Accounts remain in PostgreSQL. Editing the environment file does not reset existing passwords.
-
-## Run locally
-
-Use JDK 21. The included Maven launchers use Maven 3.9.16. The first build requires internet access unless the dependencies are cached.
-
-Open the root folder in IntelliJ IDEA and load both Maven projects. Run UserServiceApplication and TicketServiceApplication, or use two PowerShell terminals from the project root.
-
-**User Service**
+For local development, keep only the databases in Docker. After setup, run the following from the repository root.
 
 ```powershell
-cd user-service
-.\mvnw.cmd verify
-java -jar target/user-service-0.0.1-SNAPSHOT.jar
+docker compose stop ticket-service user-service
+docker compose up -d --wait user-db ticket-db
 ```
 
-**Ticket Service**
+Open the root folder in IntelliJ IDEA, select JDK 21 and load both Maven projects. Run `UserServiceApplication` followed by `TicketServiceApplication`. For an empty user database, add `--spring.profiles.active=demo` to the User Service program arguments for the first run. Remove it once the accounts exist.
+
+Alternatively, after building both JARs, run each command in its own terminal from the root. Append the same demo argument to the first command if needed.
 
 ```powershell
-cd ticket-service
-.\mvnw.cmd verify
-java -jar target/ticket-service-0.0.1-SNAPSHOT.jar
+java -jar user-service/target/user-service-0.0.1-SNAPSHOT.jar
+java -jar ticket-service/target/ticket-service-0.0.1-SNAPSHOT.jar
 ```
 
-Check [User Service health](http://localhost:8081/actuator/health) and [Ticket Service health](http://localhost:8082/actuator/health). Both should report `UP`. Override the default ports with `USER_SERVICE_PORT` and `TICKET_SERVICE_PORT`. Stop each process with Ctrl+C or the IDE Stop button.
+Both services read local properties from the parent and current directories' optional `.env` files. Launch from the repository root or the corresponding service directory. Environment variables override file values. Override the JDBC URL, username and password using `USER_DB_URL`, `USER_DB_USERNAME` and `USER_DB_PASSWORD` for users, or `TICKET_DB_URL`, `TICKET_DB_USERNAME` and `TICKET_DB_PASSWORD` for tickets.
+
+To override ports, set `USER_SERVICE_PORT` and `TICKET_SERVICE_PORT`. Update `USER_SERVICE_URL` if the User Service address changes. Stop the applications with Ctrl+C or IntelliJ Stop, then run `docker compose stop user-db ticket-db`.
