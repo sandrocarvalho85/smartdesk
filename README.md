@@ -125,6 +125,19 @@ Opening, assignment and resolution each append a history entry. The local foreig
 
 Run `.\mvnw.cmd verify` in ticket-service to test transitions, persistence, history ordering, invalid states, the foreign key and stale updates.
 
+## Build the User Service image
+
+From the repository root in PowerShell, run these steps after each source change. Continue to the Docker build only if Maven reports BUILD SUCCESS.
+
+```powershell
+Push-Location user-service
+.\mvnw.cmd verify
+Pop-Location
+docker build -t smartdesk-user:local ./user-service
+```
+
+The image runs the packaged JAR on Java 21 as UID 10001 and exposes port 8081. Supply the database connection at runtime and mount the private PEM file read-only at a path readable by UID 10001. Set USER_JWT_PRIVATE_KEY_PATH to that container path. Use a database hostname reachable from the container. The image does not include local credentials or keys.
+
 ## End-to-end test on Windows
 
 Use Java 21 (JAVA_HOME), PowerShell 7.4 or newer, Docker Desktop with the local postgres:17 image, and free ports 18081 and 18082. Build both JARs first. From the repository root, run:
