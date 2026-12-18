@@ -37,6 +37,68 @@ services:
       retries: 12
       start_period: 10s
 
+  user-service:
+    build: ./user-service
+    image: smartdesk-user:local
+    depends_on:
+      user-db:
+        condition: service_healthy
+    environment:
+      USER_DB_URL: jdbc:postgresql://user-db:5432/smartdesk_users
+      USER_DB_USERNAME: smartdesk_user
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?Set USER_DB_PASSWORD in .env}
+      USER_JWT_PRIVATE_KEY_PATH: /run/keys/private.pem
+      SPRING_PROFILES_ACTIVE: demo
+      DEMO_ANA_PASSWORD: ${DEMO_ANA_PASSWORD:?Set DEMO_ANA_PASSWORD in .env}
+      DEMO_BRUNO_PASSWORD: ${DEMO_BRUNO_PASSWORD:?Set DEMO_BRUNO_PASSWORD in .env}
+      DEMO_CARLOS_PASSWORD: ${DEMO_CARLOS_PASSWORD:?Set DEMO_CARLOS_PASSWORD in .env}
+      DEMO_DIANA_PASSWORD: ${DEMO_DIANA_PASSWORD:?Set DEMO_DIANA_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - type: bind
+        source: ${SMARTDESK_KEYS_DIR:-${USERPROFILE:-${HOME:-~}}/.smartdesk/keys}/private.pem
+        target: /run/keys/private.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 60s
+
+  ticket-service:
+    build: ./ticket-service
+    image: smartdesk-ticket:local
+    depends_on:
+      ticket-db:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    environment:
+      TICKET_DB_URL: jdbc:postgresql://ticket-db:5432/smartdesk_tickets
+      TICKET_DB_USERNAME: smartdesk_ticket
+      TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD:?Set TICKET_DB_PASSWORD in .env}
+      TICKET_JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+      USER_SERVICE_URL: http://user-service:8081
+    ports:
+      - "127.0.0.1:8082:8082"
+    volumes:
+      - type: bind
+        source: ${SMARTDESK_KEYS_DIR:-${USERPROFILE:-${HOME:-~}}/.smartdesk/keys}/public.pem
+        target: /run/keys/public.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 60s
+
 volumes:
   user-data:
   ticket-data:

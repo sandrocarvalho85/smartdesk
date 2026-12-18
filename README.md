@@ -62,11 +62,33 @@ Missing or invalid credentials return 401. A valid token for a removed or inacti
 
 Before claiming a ticket, TicketAssignmentService forwards the verified technician token to the trusted User Service and checks the ID and role before starting the database transaction. Set `USER_SERVICE_URL` (default `http://127.0.0.1:8081`) only to a trusted destination. Redirects are disabled. `USER_SERVICE_TIMEOUT` defaults to `2s` for connection and response. Identity mismatches deny access (403). Outages and timeouts block assignment (503). Other local token checks may reflect an old role until token expiry. Use the assignment endpoint below with a fresh technician token.
 
+## Full local stack with Docker Compose
+
+Use Docker Desktop with Linux containers, Docker Compose v2 or newer, Java 21 and PowerShell. From the repository root, copy `.env.example` to `.env` only on a fresh checkout. Fill all four database and four demo passwords. Keep existing credentials for existing volumes. Generate or verify the RSA keys as described above. Compose defaults to the current user's `.smartdesk/keys` directory. To override it, set SMARTDESK_KEYS_DIR to an absolute directory containing private.pem and public.pem.
+
+Stop any IntelliJ instances on ports 8081 and 8082. Build the two executable JARs before the first start and after Java changes. Run each step only after the previous one succeeds.
+
+```powershell
+Push-Location user-service
+.\mvnw.cmd verify
+Pop-Location
+Push-Location ticket-service
+.\mvnw.cmd verify
+Pop-Location
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 240
+docker compose ps
+```
+
+Expect four healthy containers. User Service waits for user-db. Ticket Service waits for ticket-db and User Service. The applications use the internal database port 5432 and communicate via HTTP at `http://user-service:8081`. Host ports 5433, 5434, 8081 and 8082 bind to loopback. Only User Service receives the private key. Ticket Service receives the public key. Both mounts are read-only.
+
+Compose activates the local demo profile to create missing accounts. Existing accounts keep their passwords. Test both health endpoints and obtain a fresh login token. Stop the stack with `docker compose stop` and resume with `docker compose up -d --wait --wait-timeout 240`. Preserve the named volumes. To return to IntelliJ while keeping the databases running, use `docker compose stop ticket-service user-service`.
+
 ## Local databases
 
 Docker Compose runs two PostgreSQL 17 instances with separate credentials and persistent volumes. Start user-db before launching the User Service and ticket-db before launching the Ticket Service.
 
-On a fresh checkout, copy `.env.example` to `.env` and set four distinct random database passwords. For an existing checkout, append only the missing `TICKET_DB_ADMIN_PASSWORD` and `TICKET_DB_PASSWORD` entries. Compose validates all four variables even when starting a single service. Reserve the admin passwords for database administration. Never commit the local file.
+Compose validates all eight password variables even when starting a single service. Reserve the admin passwords for database administration. Never commit the local file.
 
 From the repository root, run:
 
