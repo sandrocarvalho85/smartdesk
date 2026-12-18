@@ -184,6 +184,12 @@ docker build -t smartdesk-ticket:local ./ticket-service
 
 Ticket Service runs on Java 21 as UID 10001 and exposes port 8082. Supply TICKET_DB_URL, TICKET_DB_USERNAME and TICKET_DB_PASSWORD at runtime. Mount only the matching public PEM file read-only, readable by UID 10001, and set TICKET_JWT_PUBLIC_KEY_PATH to its container path. Set USER_SERVICE_URL to the User Service address on the Docker network (for example, `http://user-service:8081`) for technician verification.
 
+## Continuous integration
+
+The [SmartDesk CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests targeting main and manual dispatch. In GitHub, open **Actions → SmartDesk CI** and select a run. Check both **Verify user-service** and **Verify ticket-service**. Each job runs its own Maven Wrapper on Ubuntu with Temurin 21. Both jobs report results even if one fails.
+
+The Maven tests use isolated test data, H2 and test keys. No local .env file, production credentials or running Compose stack is required. To reproduce a job, run `sh ./mvnw --batch-mode --no-transfer-progress verify` in the service directory on Linux or `.\mvnw.cmd verify` on Windows. The PostgreSQL end-to-end check below runs separately.
+
 ## End-to-end test on Windows
 
 Use Java 21 (JAVA_HOME), PowerShell 7.4 or newer, Docker Desktop with the local postgres:17 image, and free ports 18081 and 18082. Build both JARs first. From the repository root, run:
