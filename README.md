@@ -136,6 +136,8 @@ Resume an unchanged stack with `docker compose up -d --wait --wait-timeout 240`.
 
 ## API walkthrough
 
+The [REST API reference](docs/api.md) covers all eight endpoints, request validation, permissions, response examples and error handling.
+
 ### Sign in
 
 In Postman, choose **POST** `http://localhost:8081/api/auth/login`, **No Auth** and **Body → raw → JSON**. Create a local Vault secret named `DEMO_ANA_PASSWORD` with Ana's original demo password. Postman Vault is separate from the project's `.env` file.
