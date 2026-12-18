@@ -16,6 +16,8 @@ SmartDesk is a REST application for reporting and resolving IT incidents. A requ
 
 ## Services and data ownership
 
+The [technical decisions and limitations](docs/technical-decisions.md) explain the service boundaries, access rules, concurrent ticket claims, test coverage and local deployment.
+
 The [Database per Service note](docs/database-per-service.md) traces a ticket assignment across the two services and explains what happens when account verification is unavailable.
 
 ![SmartDesk architecture showing the HTTP client, technician identity check and two independent PostgreSQL databases](docs/architecture.svg)
