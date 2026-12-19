@@ -101,6 +101,7 @@ services:
       start_period: 60s
 
   frontend:
+    init: true
     build: ./frontend
     image: smartdesk-frontend:local
     depends_on:
