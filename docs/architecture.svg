@@ -1,89 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title description">
   <title id="title">SmartDesk | Local architecture</title>
-  <desc id="description">Postman calls User Service for login and Ticket Service for tickets. Ticket Service calls User Service to verify the technician before assignment. Each service owns a separate PostgreSQL database.</desc>
+  <desc id="description">The browser connects to the Node.js frontend on port 8080. It proxies requests to two Spring Boot services. User Service checks visible tickets to provide names. Ticket Service checks technician identity before assignment. Each owns a PostgreSQL database. Postman can access the APIs directly.</desc>
   <defs>
     <style>
-      text { font-family: Arial, sans-serif; fill: #142e46; font-size: 19px }
-      .title { font-size: 34px; font-weight: bold }
-      .name { font-size: 26px; font-weight: bold }
-      .label { font-size: 16px; font-weight: bold; letter-spacing: 1.5px }
-      .small { font-size: 17px; fill: #40586c }
-      .white { fill: white }
-      .blue { fill: #1955a6 }
-      .green { fill: #006a62 }
-      .call { fill: none; stroke: #27465f; stroke-width: 3; marker-end: url(#arrow) }
+      text { font: 20px Arial, sans-serif; fill: #19223b }
+      .heading { font-size: 34px; font-weight: bold }
+      .label { font-size: 16px; font-weight: bold; letter-spacing: 1.5px; fill: #52617b }
+      .title { font-size: 26px; font-weight: bold }
+      .sub { font-size: 18px; fill: #485973 }
+      .route { font: bold 18px monospace; fill: #4431ad }
+      .db { fill: #086558; font-weight: bold }
+      .link { fill: none; stroke: #5845dc; stroke-width: 3; marker-end: url(#arrow) }
+      .sql { stroke: #087968; marker-end: url(#green) }
     </style>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M1 1L9 5L1 9Z" fill="#27465f"/>
-    </marker>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#5845dc"/></marker>
+    <marker id="green" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#087968"/></marker>
   </defs>
-  <rect width="1200" height="840" fill="#fff"/>
-  <text x="44" y="52" class="title">SmartDesk</text>
-  <text x="1156" y="49" text-anchor="end" class="label">LOCAL ARCHITECTURE</text>
-  <rect x="44" y="80" width="1112" height="86" rx="14" fill="#142e46"/>
-  <g transform="translate(74 103)" stroke="#82e6d6" fill="none" stroke-width="3">
-    <rect width="55" height="38" rx="5"/>
-    <path d="M0 11H55M12 18L18 24L12 30M24 30H35"/>
-  </g>
-  <text x="152" y="132" class="name white">Postman / HTTP client</text>
-  <text x="1124" y="130" text-anchor="end" class="white">USER or TECHNICIAN</text>
-
-  <rect x="24" y="258" width="1152" height="510" rx="20" fill="#f3f7fb" stroke="#96aabc" stroke-width="2" stroke-dasharray="8 6"/>
-  <rect x="446" y="240" width="308" height="36" rx="18" fill="#27465f"/>
-  <text x="600" y="264" text-anchor="middle" class="label white">DOCKER COMPOSE</text>
-  <path class="call" d="M126 166V300"/>
-  <path class="call" d="M850 166V300"/>
-  <text x="151" y="200" font-weight="bold">POST /api/auth/login</text>
-  <text x="151" y="228" class="small">localhost:8081 · Returns a JWT</text>
-  <text x="875" y="200" font-weight="bold">/api/tickets</text>
-  <text x="875" y="228" class="small">localhost:8082 · Bearer JWT</text>
-
+  <rect width="1200" height="920" fill="#fff"/>
+  <text x="40" y="52" class="heading">SmartDesk</text>
+  <text x="42" y="83" class="sub">Local architecture</text>
+  <rect x="424" y="18" width="352" height="85" rx="16" fill="#19223b"/>
   <g text-anchor="middle">
-    <rect x="56" y="304" width="376" height="188" rx="14" fill="#fff" stroke="#1955a6" stroke-width="2"/>
-    <text x="244" y="341" class="label blue">user-service:8081</text>
-    <text x="244" y="381" class="name">User Service</text>
-    <text x="244" y="416">Authenticates accounts</text>
-    <text x="244" y="445">Signs and validates JWTs</text>
-    <text x="244" y="475" class="small">Private RSA key · read-only</text>
-
-    <rect x="768" y="304" width="376" height="188" rx="14" fill="#fff" stroke="#006a62" stroke-width="2"/>
-    <text x="956" y="341" class="label green">ticket-service:8082</text>
-    <text x="956" y="381" class="name">Ticket Service</text>
-    <text x="956" y="416">Manages tickets and history</text>
-    <text x="956" y="445">Validates JWTs and permissions</text>
-    <text x="956" y="475" class="small">Public RSA key · read-only</text>
-
-    <text x="600" y="349" class="small">Before assignment</text>
-    <text x="600" y="382" font-weight="bold">GET /api/users/me</text>
-    <path class="call" d="M767 404H436"/>
-    <text x="600" y="437" class="small">Forwards the technician’s JWT</text>
-    <text x="600" y="462" class="small">Checks account ID and role</text>
-
-    <path class="call" d="M244 493V578"/>
-    <path class="call" d="M956 493V578"/>
-    <text x="600" y="630" class="label">DATABASE PER SERVICE</text>
-    <text x="600" y="661" class="small">Each service queries only</text>
-    <text x="600" y="686" class="small">its own database.</text>
-    <text x="600" y="735" class="small">PostgreSQL 17 · Flyway</text>
-    <g transform="translate(244 0)">
-      <text x="62" y="543" class="small">JDBC</text>
-      <path d="M-183 605V719C-183 752 183 752 183 719V605Z" fill="#e1edff" stroke="#1955a6" stroke-width="2"/>
-      <ellipse cy="605" rx="183" ry="22" fill="#bad5fa" stroke="#1955a6" stroke-width="2"/>
-      <text y="611" class="label blue">user-db:5432</text>
-      <text y="662" font-weight="bold">smartdesk_users</text>
-      <text y="693">user_accounts</text>
-      <text y="723" class="small">Host port 5433</text>
-    </g>
-    <g transform="translate(956 0)">
-      <text x="62" y="543" class="small">JDBC</text>
-      <path d="M-183 605V719C-183 752 183 752 183 719V605Z" fill="#def5ef" stroke="#006a62" stroke-width="2"/>
-      <ellipse cy="605" rx="183" ry="22" fill="#abe5d9" stroke="#006a62" stroke-width="2"/>
-      <text y="611" class="label green">ticket-db:5432</text>
-      <text y="662" font-weight="bold">smartdesk_tickets</text>
-      <text y="693">tickets · ticket_history</text>
-      <text y="723" class="small">Host port 5434</text>
-    </g>
+    <text x="600" y="52" class="title" style="fill:white">Browser</text>
+    <text x="600" y="82" style="fill:#e3defe">http://127.0.0.1:8080</text>
   </g>
-  <text x="44" y="812" class="small">Arrows show request direction. Responses return over the same connection.</text>
-  <text x="1156" y="812" class="small" text-anchor="end">Java 21 · Spring Boot</text>
+  <text x="1160" y="49" text-anchor="end" class="label">DIRECT API ACCESS</text>
+  <text x="1160" y="81" text-anchor="end" class="sub">Postman · ports 8081 and 8082</text>
+  <rect x="20" y="145" width="1160" height="709" rx="24" fill="#f5f6fc" stroke="#b5bfd5" stroke-dasharray="7 5"/>
+  <text x="50" y="185" class="label">DOCKER COMPOSE</text>
+  <text x="50" y="214" class="sub">5 containers</text>
+  <text x="1150" y="185" text-anchor="end" class="label">HOST PORTS</text>
+  <text x="1150" y="214" text-anchor="end" class="sub">Bound to 127.0.0.1</text>
+  <path class="link" d="M600 103V171"/>
+  <text x="620" y="133" class="sub">HTTP · JSON</text>
+  <rect x="343" y="172" width="514" height="109" rx="16" fill="#edeaff" stroke="#aa9fea"/>
+  <g text-anchor="middle">
+    <text x="600" y="207" class="title">SmartDesk Web</text>
+    <text x="600" y="237" class="route">frontend:8080</text>
+    <text x="600" y="264" class="sub">Node.js 24 · static files and API proxy</text>
+    <path class="link" d="M460 281V310H238V388"/>
+    <path class="link" d="M740 281V310H962V388"/>
+    <text x="600" y="339" class="sub">Protected requests carry a bearer JWT</text>
+    <text x="258" y="370" text-anchor="start" class="route">/api/auth/login · /api/users/*</text>
+    <text x="942" y="370" text-anchor="end" class="route">/api/tickets · /api/tickets/*</text>
+    <g transform="translate(238 389)">
+      <rect x="-186" width="372" height="199" rx="16" fill="white" stroke="#bbc4de"/>
+      <text y="40" class="title">User Service</text>
+      <text y="73" class="route">user-service:8081</text>
+      <text y="105" class="sub">Spring Boot · Java 21</text>
+      <text y="143">Accounts and authentication</text>
+      <text y="174" class="sub">Signs JWTs with the private key</text>
+      <path class="link sql" d="M0 199V287"/>
+      <text x="16" y="249" text-anchor="start" class="db">JDBC · 5432</text>
+      <rect x="-186" y="288" width="372" height="151" rx="16" fill="#e1f6f1" stroke="#82bfb5"/>
+      <text y="323" class="db">user-db · PostgreSQL 17</text>
+      <text y="357" class="title">smartdesk_users</text>
+      <text y="389">user_accounts</text>
+      <text y="419" class="sub">Host 5433 · user-data</text>
+    </g>
+    <g transform="translate(962 389)">
+      <rect x="-186" width="372" height="199" rx="16" fill="white" stroke="#bbc4de"/>
+      <text y="40" class="title">Ticket Service</text>
+      <text y="73" class="route">ticket-service:8082</text>
+      <text y="105" class="sub">Spring Boot · Java 21</text>
+      <text y="143">Tickets and status history</text>
+      <text y="174" class="sub">Checks JWTs with the public key</text>
+      <path class="link sql" d="M0 199V287"/>
+      <text x="16" y="249" text-anchor="start" class="db">JDBC · 5432</text>
+      <rect x="-186" y="288" width="372" height="151" rx="16" fill="#e1f6f1" stroke="#82bfb5"/>
+      <text y="323" class="db">ticket-db · PostgreSQL 17</text>
+      <text y="357" class="title">smartdesk_tickets</text>
+      <text y="389">tickets · ticket_history</text>
+      <text y="419" class="sub">Host 5434 · ticket-data</text>
+    </g>
+    <text x="600" y="419" class="sub">Scope display names</text>
+    <text x="600" y="448" class="route">GET /api/tickets</text>
+    <path class="link" d="M425 463H775"/>
+    <text x="600" y="515" class="sub">Verify technician before claim</text>
+    <text x="600" y="544" class="route">GET /api/users/me</text>
+    <path class="link" d="M775 559H425"/>
+    <text x="600" y="722" class="label">DATABASE PER SERVICE</text>
+    <text x="600" y="759" class="sub">Each service owns its schema.</text>
+    <text x="600" y="790" class="sub">No cross-database joins.</text>
+    <text x="600" y="897" class="sub">Arrows point from caller to destination. Purple shows HTTP requests. Green shows database connections.</text>
+  </g>
 </svg>

@@ -12,11 +12,11 @@ node frontend/server.mjs
 
 Open http://127.0.0.1:8080/ in Edge or Chrome. Use a configured demo account such as `ana@smartdesk.test` with the local value of `DEMO_ANA_PASSWORD`. For a technician, use `carlos@smartdesk.test` with `DEMO_CARLOS_PASSWORD`. Keep passwords out of Git. Stop the standalone Node.js process with Ctrl+C.
 
-The server published on the host loopback interface serves a fixed list of assets and forwards POST /api/auth/login and GET /api/users/me to port 8081. Ticket requests go to port 8082. The browser confirms the account ID and role with the API. The bearer token stays in memory. Signing out clears it locally without revoking the issued token. Reloading requires a new login. Use this HTTP setup for local development only.
+The [architecture diagram](../docs/architecture.svg) shows the proxy and both service calls. The server published on the host loopback interface serves a fixed list of assets and forwards POST /api/auth/login and GET /api/users/me to port 8081. Ticket requests go to port 8082. The browser confirms the account ID and role with the API. The bearer token stays in memory. Signing out clears it locally without revoking the issued token. Reloading requires a new login. Use this HTTP setup for local development only.
 
 Check an invalid password, then each role and the sign-out button. Requesters can open and view their tickets. Technicians can claim and resolve tickets. History and changes use the real database. Sign out to change accounts. Opening index.html directly is unsupported.
 
-The dashboard loads display names from GET /api/users/display-names. Only the current account and participants in tickets visible to that account are included. Numeric IDs remain a fallback if names are unavailable.
+The dashboard loads [display names](../docs/api.md#read-display-names) from GET /api/users/display-names. Only the current account and participants in tickets visible to that account are included. Numeric IDs remain a fallback if names are unavailable.
 
 ## Automated browser tests
 

@@ -9,10 +9,13 @@ The examples follow one incident from login to resolution. IDs and timestamps ar
 | User Service | `http://localhost:8081` | [GET /actuator/health](http://localhost:8081/actuator/health) |
 | Ticket Service | `http://localhost:8082` | [GET /actuator/health](http://localhost:8082/actuator/health) |
 
+The table lists the direct API contracts. The [web client](../frontend/README.md) calls the same paths through `http://127.0.0.1:8080`. The proxy forwards the bearer token and JSON responses. It returns upstream error statuses without the API error body. Connection failures and timeouts at the proxy return 502. Use the direct ports for Actuator and detailed error examples.
+
 | Method | Path | Who can use it | Success |
 | --- | --- | --- | --- |
 | POST | [/api/auth/login](#sign-in) | Public | 200 |
 | GET | [/api/users/me](#check-the-current-account) | Both roles | 200 |
+| GET | [/api/users/display-names](#read-display-names) | Both roles, visible participants only | 200 |
 | POST | [/api/tickets](#open-a-ticket) | USER | 201 |
 | GET | [/api/tickets](#list-tickets) | Both roles, filtered by ownership | 200 |
 | GET | [/api/tickets/{id}](#read-a-ticket) | Requester or any TECHNICIAN | 200 |
@@ -66,6 +69,20 @@ The token lasts 900 seconds. Sign in again after expiry. Email and password must
 ```
 
 Returns the current account ID and role. A valid token for a missing or inactive account, or one whose role has changed, returns 403.
+
+### Read display names
+
+**GET** `http://localhost:8081/api/users/display-names` · Ana's token
+
+No request body or list of account IDs is needed. When Carlos is the only technician assigned to any of Ana's tickets, the response might be
+
+```json
+{"1": "Ana Silva", "3": "Carlos Lima"}
+```
+
+**200 OK** returns a JSON object keyed by account ID. User Service checks the active account and role, then forwards the caller's token to Ticket Service. It includes the caller and the requesters and assigned technicians in the visible list. Unassigned tickets contribute no technician ID. Missing or invalid authentication returns 401. A valid token returns 403 if the account is missing, inactive or has a different role.
+
+If the ticket lookup fails, User Service can still return the caller's own name. The dashboard falls back to numeric IDs for missing names. A list failure on the dashboard's separate ticket request still prevents loading the list.
 
 ## Ticket Service
 

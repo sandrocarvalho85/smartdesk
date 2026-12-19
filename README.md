@@ -1,6 +1,6 @@
 # SmartDesk — IT Helpdesk
 
-SmartDesk is a REST application for reporting and resolving IT incidents. A requester can follow a ticket from the initial report to the technician's resolution. Both services run independently with Java 21 and Spring Boot. The demonstration uses Postman or another HTTP client.
+SmartDesk is a REST application for reporting and resolving IT incidents. A requester can follow a ticket from the initial report to the technician's resolution. Both services run independently with Java 21 and Spring Boot. Use the web dashboard to work with tickets or Postman to inspect the REST API.
 
 [Setup](#setup) · [Run with Docker Compose](#run-with-docker-compose) · [API walkthrough](#api-walkthrough) · [Tests and CI](#tests-and-ci) · [IntelliJ](#run-with-intellij-or-java)
 
@@ -29,13 +29,16 @@ The [technical decisions and limitations](docs/technical-decisions.md) explain t
 
 The [Database per Service note](docs/database-per-service.md) traces a ticket assignment across the two services and explains what happens when account verification is unavailable.
 
-![SmartDesk architecture showing the HTTP client, technician identity check and two independent PostgreSQL databases](docs/architecture.svg)
+![SmartDesk architecture showing five containers, the browser proxy, both REST calls between services and two PostgreSQL databases](docs/architecture.svg)
 
 [Open the full-size architecture diagram](docs/architecture.svg)
 
-1. The client signs in on port 8081 and receives a signed JWT.
-2. The client sends the JWT to Ticket Service on port 8082. Ticket Service checks the signature and enforces role and ownership rules locally.
-3. Before assigning a ticket, Ticket Service also calls `GET /api/users/me` on User Service. If verification is unavailable, the request returns 503 and the ticket stays unchanged.
+1. The browser connects to [SmartDesk Web](http://127.0.0.1:8080/). The Node.js server delivers the interface and forwards login to User Service on port 8081. The browser holds the signed JWT in memory.
+2. The browser sends the token with protected requests. The proxy routes ticket operations to Ticket Service on port 8082. Each Java service validates the JWT and enforces its own access rules.
+3. To show names, User Service requests the caller's visible tickets from Ticket Service. It looks up account names in its own database. See [display names](docs/api.md#read-display-names).
+4. Before a claim, Ticket Service asks User Service to confirm the technician's current identity. If verification is unavailable, the claim returns 503 and the ticket stays unchanged.
+
+Postman can call the published API ports directly. The walkthrough below uses those ports.
 
 | Application                                      | Host URL              | PostgreSQL 17 database | Host port | Application role |
 |--------------------------------------------------|-----------------------|------------------------|-----------|------------------|
@@ -76,7 +79,7 @@ git clone --branch codex/frontend-integration https://github.com/sandrocarvalho8
 cd smartdesk
 ```
 
-The clone example requires the integration branch to be published. If you have the project folder or extracted ZIP, skip cloning and open its root in PowerShell. Check your environment before building.
+If you have the project folder or extracted ZIP, skip cloning and open its root in PowerShell. Check your environment before building.
 
 ```powershell
 java -version
@@ -152,6 +155,12 @@ Expect five healthy containers. User Service waits for user-db. Ticket Service w
 Open [SmartDesk Web](http://127.0.0.1:8080/) and sign in. The browser uses only port 8080. The frontend forwards API requests to `http://user-service:8081` and `http://ticket-service:8082` on the Compose network. No local Node.js installation is needed for Docker. After frontend changes, run `docker compose up -d --build --wait frontend`.
 
 Open [User Service health](http://localhost:8081/actuator/health) and [Ticket Service health](http://localhost:8082/actuator/health). Both should return `"status": "UP"`. If startup fails, inspect `docker compose ps -a` and `docker compose logs --tail 80 frontend user-service ticket-service`. Check for missing JARs, occupied ports, key paths and mismatched credentials. Redact sensitive values before sharing logs.
+
+### Try the dashboard
+
+1. Sign in as Ana using the [demo accounts](#local-credentials). Choose **Novo chamado**, enter a title and description, and record the new ticket ID.
+2. Select **Sair** and sign in as Carlos. Open that ID in **Todos os chamados**, choose **Assumir chamado**, enter a solution and select **Resolver chamado**.
+3. Sign back in as Ana. Open the ticket and verify its solution and three history entries. This walkthrough writes to the local ticket database.
 
 ### Stop and resume
 

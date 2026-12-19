@@ -8,7 +8,7 @@ SmartDesk uses the **database server per service** variant of Chris Richardson's
 
 ## Where is the boundary implemented?
 
-The [Compose configuration](../docker-compose.yml) runs two PostgreSQL 17 instances. Each application receives its own JDBC connection settings and application credentials. Both databases listen on port 5432 inside their respective containers.
+The [Compose configuration](../docker-compose.yml) runs two PostgreSQL 17 instances. Each Spring Boot service receives its own JDBC connection settings and application credentials. Both databases listen on port 5432 inside their respective containers.
 
 | Resource                  | User Service                                                                                          | Ticket Service                                                                                                             |
 |---------------------------|-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
@@ -21,9 +21,15 @@ The [Compose configuration](../docker-compose.yml) runs two PostgreSQL 17 instan
 
 In the [ER diagram](er-diagram.svg), `requester_id`, `assignee_id` and `actor_id` identify accounts outside the ticket database. PostgreSQL cannot enforce those references across the two instances. In contrast, `ticket_history.ticket_id` and `tickets.id` belong to the same database, so a foreign key prevents orphan history entries.
 
+## How names reach the dashboard
+
+The right-pointing arrow in the [diagram](architecture.svg) shows User Service calling Ticket Service. For a [display name request](api.md#read-display-names), it forwards the same bearer token to `GET /api/tickets`. Ticket Service filters the list by requester or technician privileges. User Service collects the distinct requester and assignee IDs plus the caller's ID and queries its own accounts. It never reads the ticket tables.
+
+This repeats the list request that the dashboard makes and transfers full ticket objects even though the lookup uses only IDs. The cost grows with the number of visible tickets. A failed lookup leaves the caller's name available. The list operation validates the JWT locally, so it does not call back into User Service.
+
 ## Follow a ticket assignment
 
-The horizontal arrow in the [architecture diagram](architecture.svg) represents the account check in step 2.
+The left-pointing arrow in the [architecture diagram](architecture.svg) represents the account check in step 2.
 
 1. Carlos sends `POST /api/tickets/{id}/assign` with his bearer token. Ticket Service validates the signed token and requires the TECHNICIAN role.
 2. [TechnicianVerifier](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TechnicianVerifier.java) forwards the token to `GET http://user-service:8081/api/users/me`. [CurrentUserService](../backend/user-service/src/main/java/pt/ulusofona/smartdesk/user/service/CurrentUserService.java) checks the current account and role against its own database. Ticket Service compares the returned ID and role with the authenticated identity.

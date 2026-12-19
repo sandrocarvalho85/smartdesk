@@ -13,12 +13,13 @@ The local Compose stack enables the demo profile. The initializer creates missin
 | carlos@smartdesk.test | TECHNICIAN | Claims and resolves the incident                         |
 | diana@smartdesk.test  | TECHNICIAN | Can read the incident but cannot resolve Carlos's ticket |
 
-Both applications use stateless Spring Security filter chains. The login endpoint and GET requests to `/actuator/health`, `/actuator/health/liveness` and `/actuator/health/readiness` are public. The remaining operations below require a bearer token. Unlisted routes are denied by default. The API uses the Authorization header rather than session cookies. CSRF exclusions cover the login POST and the ticket API.
+Both Spring Boot services use stateless Spring Security filter chains. The login endpoint and GET requests to `/actuator/health`, `/actuator/health/liveness` and `/actuator/health/readiness` are public. The remaining operations below require a bearer token. Unlisted routes are denied by default. The API uses the Authorization header rather than session cookies. CSRF exclusions cover the login POST and the ticket API.
 
 | Operation                      | USER               | TECHNICIAN                                               |
 |--------------------------------|--------------------|----------------------------------------------------------|
 | POST /api/auth/login           | Public             | Public                                                   |
 | GET /api/users/me              | Own active account | Own active account                                       |
+| GET /api/users/display-names   | Self and assignees | Self and visible ticket participants                     |
 | POST /api/tickets              | Open for self      | Denied                                                   |
 | GET /api/tickets               | Own tickets only   | All tickets                                              |
 | GET /api/tickets/{id}          | Own ticket only    | Any ticket                                               |
@@ -47,11 +48,15 @@ The [User Service decoder](../backend/user-service/src/main/java/pt/ulusofona/sm
 | `role`       | Either `USER` or `TECHNICIAN`.                                                                                                   |
 | `iat`, `exp` | Both required. Reject future issue times, expired tokens and lifetimes over 900 seconds. The configured clock tolerance is zero. |
 
+## Browser and display names
+
+The browser stores the bearer token in memory. Signing out clears the local session. An already issued token remains usable until expiry. The [Node.js proxy](../frontend/server.mjs) accepts the configured local host `127.0.0.1:8080`, checks the origin when supplied on API requests and forwards only the supported routes. The frontend container has a read-only filesystem and receives no database credentials or RSA keys.
+
+[DisplayNameController](../backend/user-service/src/main/java/pt/ulusofona/smartdesk/user/controller/DisplayNameController.java) checks the active identity and derives the permitted IDs from the caller's ticket list. Requesters see their name and the technicians assigned to their tickets. Technicians see their name and participants on all visible tickets. The response includes no email addresses or password hashes. See the [response example](api.md#read-display-names).
+
 ## Why assignment checks the account again
 
 A valid signature establishes what User Service signed at login. The account may have been disabled or its role changed since then.
-
-The authenticated `GET /api/users/display-names` endpoint returns an ID-to-name map for the active caller and participants in their visible tickets. User Service forwards the bearer token to Ticket Service for this read-only list. If the lookup fails, only the caller’s own name is returned.
 
 Before claiming a ticket, [TechnicianVerifier](../backend/ticket-service/src/main/java/pt/ulusofona/smartdesk/ticket/service/TechnicianVerifier.java) forwards the technician's bearer token to `GET /api/users/me`. [CurrentUserService](../backend/user-service/src/main/java/pt/ulusofona/smartdesk/user/service/CurrentUserService.java) checks that the account still exists, is active and has the token's role. Ticket Service requires the same account ID and the TECHNICIAN role before starting the assignment transaction.
 
