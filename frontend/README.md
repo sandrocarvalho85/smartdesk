@@ -2,15 +2,17 @@
 
 ## Login and ticket dashboard
 
-Start both services and their PostgreSQL databases as described in the [project README](../README.md). With Node.js 24 installed, run the following command from the repository root.
+Follow the [project setup](../README.md) to prepare the environment, keys and Java JARs. Start the entire stack from the repository root with `docker compose up -d --build --wait --wait-timeout 240`. The [Dockerfile](Dockerfile) packages the web server and static assets without test dependencies. Use `docker compose stop` to stop the stack.
+
+For development outside Docker, start only the APIs and databases with `docker compose up -d --wait user-service ticket-service`. If the frontend container is already running, stop it with `docker compose stop frontend` to free port 8080. With Node.js 24 installed, run the following command from the repository root.
 
 ```powershell
 node frontend/server.mjs
 ```
 
-Open http://127.0.0.1:8080/ in Edge or Chrome. Use a configured demo account such as `ana@smartdesk.test` with the local value of `DEMO_ANA_PASSWORD`. For a technician, use `carlos@smartdesk.test` with `DEMO_CARLOS_PASSWORD`. Keep passwords out of Git. Stop the server with Ctrl+C.
+Open http://127.0.0.1:8080/ in Edge or Chrome. Use a configured demo account such as `ana@smartdesk.test` with the local value of `DEMO_ANA_PASSWORD`. For a technician, use `carlos@smartdesk.test` with `DEMO_CARLOS_PASSWORD`. Keep passwords out of Git. Stop the standalone Node.js process with Ctrl+C.
 
-The loopback-only server serves a fixed list of assets and forwards POST /api/auth/login and GET /api/users/me to port 8081. Ticket requests go to port 8082. The browser confirms the account ID and role with the API. The bearer token stays in memory. Signing out clears it locally without revoking the issued token. Reloading requires a new login. Use this HTTP setup for local development only.
+The server published on the host loopback interface serves a fixed list of assets and forwards POST /api/auth/login and GET /api/users/me to port 8081. Ticket requests go to port 8082. The browser confirms the account ID and role with the API. The bearer token stays in memory. Signing out clears it locally without revoking the issued token. Reloading requires a new login. Use this HTTP setup for local development only.
 
 Check an invalid password, then each role and the sign-out button. Requesters can open and view their tickets. Technicians can claim and resolve tickets. History and changes use the real database. Sign out to change accounts. Opening index.html directly is unsupported.
 

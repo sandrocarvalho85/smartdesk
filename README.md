@@ -8,7 +8,7 @@ SmartDesk is a REST application for reporting and resolving IT incidents. A requ
 
 - `backend/user-service` and `backend/ticket-service` are independent Maven applications.
 - `backend/docker` contains database initialization scripts. `backend/scripts` contains the key generator and PostgreSQL test.
-- [Frontend](frontend/README.md) uses both APIs. Run `node frontend/server.mjs` with Node.js 24 and open http://127.0.0.1:8080/. Ticket changes are persisted.
+- [Frontend](frontend/README.md) uses both APIs. Open http://127.0.0.1:8080/ after starting Compose. The image includes Node.js 24. Ticket changes are persisted.
 - `docs`, Docker Compose, the environment template and CI configuration are shared at the repository root.
 
 For a portable source snapshot use `git archive --format=zip --prefix=SmartDesk/ -o ../SmartDesk.zip HEAD` after committing the desired version. Extract the entire archive. Recreate local credentials and keys following Setup. Neither PostgreSQL volumes nor local secrets belong in the archive.
@@ -65,7 +65,7 @@ SmartDesk uses **Database per Service**. User Service owns accounts and issues J
 | 04 · Testing           | [UserAccountServiceTests](backend/user-service/src/test/java/pt/ulusofona/smartdesk/user/service/UserAccountServiceTests.java) isolate the repository with Mockito. [Spring context tests](backend/ticket-service/src/test/java/pt/ulusofona/smartdesk/ticket/TicketServiceApplicationTests.java) check web components, persistence and Flyway with JUnit and AssertJ. |
 | 05 · Security          | The [access matrix](docs/security.md) explains how JWT validation, roles and ownership protect each operation.                                                                                                                                                                                                                                                         |
 | 06 · Microservices     | [Database per Service](docs/database-per-service.md) keeps account data private while allowing technician verification through REST.                                                                                                                                                                                                                                   |
-| 07 · Containers and CI | [Compose](docker-compose.yml) starts four containers. [GitHub Actions](.github/workflows/ci.yml) builds and tests each application independently.                                                                                                                                                                                                                      |
+| 07 · Containers and CI | [Compose](docker-compose.yml) starts five containers. [GitHub Actions](.github/workflows/ci.yml) builds and tests each application independently.                                                                                                                                                                                                                      |
 
 ## Setup
 
@@ -123,7 +123,7 @@ Compose mounts each key read-only. For a custom key directory, set `SMARTDESK_KE
 
 ## Run with Docker Compose
 
-Stop any IntelliJ applications using ports 8081 and 8082. The [Compose file](docker-compose.yml) binds all four host ports to loopback. Run the following steps from the repository root.
+Stop any standalone frontend or IntelliJ services using ports 8080, 8081 and 8082. The [Compose file](docker-compose.yml) binds all five host ports to loopback. Run the following steps from the repository root.
 
 ### Build and test both JARs
 
@@ -147,9 +147,11 @@ docker compose up -d --build --wait --wait-timeout 240
 docker compose ps
 ```
 
-Expect four healthy containers. User Service waits for user-db. Ticket Service waits for ticket-db and User Service. Both applications run as UID 10001. They reach their databases on port 5432 and communicate at `http://user-service:8081` inside the Compose network.
+Expect five healthy containers. User Service waits for user-db. Ticket Service waits for ticket-db and User Service. Both Java services run as UID 10001 and reach their databases on port 5432. The frontend waits for both APIs and runs as the unprivileged Node.js user.
 
-Open [User Service health](http://localhost:8081/actuator/health) and [Ticket Service health](http://localhost:8082/actuator/health). Both should return `"status": "UP"`. If startup fails, inspect `docker compose ps -a` and `docker compose logs --tail 80 user-service ticket-service`. Check for missing JARs, occupied ports, key paths and mismatched credentials. Redact sensitive values before sharing logs.
+Open [SmartDesk Web](http://127.0.0.1:8080/) and sign in. The browser uses only port 8080. The frontend forwards API requests to `http://user-service:8081` and `http://ticket-service:8082` on the Compose network. No local Node.js installation is needed for Docker. After frontend changes, run `docker compose up -d --build --wait frontend`.
+
+Open [User Service health](http://localhost:8081/actuator/health) and [Ticket Service health](http://localhost:8082/actuator/health). Both should return `"status": "UP"`. If startup fails, inspect `docker compose ps -a` and `docker compose logs --tail 80 frontend user-service ticket-service`. Check for missing JARs, occupied ports, key paths and mismatched credentials. Redact sensitive values before sharing logs.
 
 ### Stop and resume
 
@@ -255,7 +257,7 @@ Use the login and ticket examples above with a separate bearer token per account
 2. On 8082, create a ticket as Ana (201). Check that Ana sees it in her list. Bruno must not see it in his list and should receive 404 for both the ticket and its history.
 3. Try assigning the ticket as Ana (403), then as Carlos (200). Try resolving it as Diana (403), then as Carlos (200). A second assignment by Carlos should return 409.
 4. As Ana, record the resolution and the three history entries, including their IDs, actors and timestamps.
-5. Run `docker compose stop` followed by `docker compose up -d --wait --wait-timeout 240`. Check all four services with `docker compose ps`. Refresh expired tokens if necessary.
+5. Run `docker compose stop` followed by `docker compose up -d --wait --wait-timeout 240`. Check all five services with `docker compose ps`. Refresh expired tokens if necessary.
 6. Retrieve the same ticket and history as Ana. Confirm the saved resolution, status `RESOLVED` and unchanged history in order (`OPEN`, `IN_PROGRESS`, `RESOLVED`).
 
 ## Tests and CI
