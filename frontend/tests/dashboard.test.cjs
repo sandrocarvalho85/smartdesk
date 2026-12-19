@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
 
-const origin = 'http://127.0.0.1:8080';
+
 const root = join(__dirname, '..');
 let browser;
 
@@ -23,6 +23,7 @@ function ticket(id, fields = {}) {
 
 // A fresh browser context per test. No request is forwarded to the network.
 async function screen(t, options = {}) {
+  const origin = options.origin || 'http://127.0.0.1:8080';
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   page.setDefaultTimeout(4000);
@@ -100,6 +101,11 @@ async function screen(t, options = {}) {
   else await page.waitForSelector('#dashboard table');
   return { page, writes };
 }
+
+test('login reaches the dashboard on a different local port', async t => {
+  const { page } = await screen(t, { origin: 'http://127.0.0.1:18080' });
+  assert.ok(await page.isVisible('#dashboard table'));
+});
 
 test('invalid credentials keep login visible and clear the password', async t => {
   const { page } = await screen(t, { password: 'wrong' });

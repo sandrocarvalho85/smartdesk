@@ -79,7 +79,23 @@ git clone --branch codex/frontend-integration https://github.com/sandrocarvalho8
 cd smartdesk
 ```
 
-If you have the project folder or extracted ZIP, skip cloning and open its root in PowerShell. Check your environment before building.
+If you have the project folder or extracted ZIP, skip cloning and open its root in PowerShell.
+
+### Automatic startup on Windows
+
+With JDK 21, JAVA_HOME and Docker Desktop ready, run this from the project root instead of the manual setup below.
+
+```powershell
+.\Start-SmartDesk.ps1
+```
+
+The script checks prerequisites, creates a missing `.env` with eight random passwords on a fresh installation, generates or verifies the default JWT keys under `%USERPROFILE%\.smartdesk\keys`, runs both Maven verification builds and starts the five containers. It waits for their health checks and opens the published frontend URL. Pass `-NoBrowser` to print the URL without opening a browser. Use the manual setup for custom key directories.
+
+Sign in with `ana@smartdesk.test` or `carlos@smartdesk.test` using the matching `DEMO_ANA_PASSWORD` or `DEMO_CARLOS_PASSWORD` in the local `.env`. Keep the file private. The script reuses existing settings and keys. If a database volume exists but the file is missing, restore the original credentials. An existing incomplete file must be filled in manually. To change the frontend port, set `$env:FRONTEND_PORT = '18080'` before running the script.
+
+### Manual setup
+
+Check your environment before building.
 
 ```powershell
 java -version

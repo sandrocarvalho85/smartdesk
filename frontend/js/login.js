@@ -30,6 +30,10 @@
     email.focus();
   };
 
+  function showAccessError() {
+    message.textContent = 'Não foi possível confirmar o acesso. Verifique o User Service e tente novamente.';
+  }
+
   function checkExpiry() {
     if (session && Date.now() >= session.until) logout('Sessão expirada. Entre novamente.');
   }
@@ -37,8 +41,8 @@
   document.addEventListener('visibilitychange', checkExpiry);
   window.addEventListener('pagehide', () => logout());
 
-  if (location.origin !== 'http://127.0.0.1:8080') {
-    message.textContent = 'Inicie o servidor do frontend e abra http://127.0.0.1:8080/.';
+  if (location.protocol !== 'http:' || location.hostname !== '127.0.0.1') {
+    message.textContent = 'Inicie o SmartDesk e abra o endereço local indicado pelo servidor.';
     return;
   }
   submit.disabled = false;
@@ -60,17 +64,17 @@
         password.focus();
         return;
       }
-      if (!login.ok) throw new Error();
+      if (!login.ok) return showAccessError();
       const {accessToken, tokenType, expiresIn} = await login.json();
-      if (!accessToken || tokenType !== 'Bearer' || !Number.isFinite(expiresIn)) throw new Error();
+      if (!accessToken || tokenType !== 'Bearer' || !Number.isFinite(expiresIn)) return showAccessError();
       const profile = await fetch('/api/users/me', {
         headers: {Authorization: 'Bearer ' + accessToken}
       });
-      if (!profile.ok) throw new Error();
+      if (!profile.ok) return showAccessError();
       const {id, role} = await profile.json();
       const until = started + expiresIn * 1000;
       if (!Number.isInteger(id) || !['USER', 'TECHNICIAN'].includes(role) || until <= Date.now()) {
-        throw new Error();
+        return showAccessError();
       }
       session = {accessToken, until, id, role};
       api.start(session);
@@ -84,7 +88,7 @@
       showDashboard(true);
       home();
     } catch {
-      message.textContent = 'Não foi possível confirmar o acesso. Verifique o User Service e tente novamente.';
+      showAccessError();
     } finally {
       password.value = '';
       submit.disabled = false;

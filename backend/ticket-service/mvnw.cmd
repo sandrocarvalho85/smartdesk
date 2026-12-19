@@ -14,10 +14,13 @@ set "ARCHIVE=%CACHE_ROOT%\apache-maven-%MAVEN_VERSION%-bin.zip"
 if not exist "%MAVEN_HOME%\bin\mvn.cmd" (
   if not exist "%CACHE_ROOT%" mkdir "%CACHE_ROOT%"
   echo Downloading Apache Maven %MAVEN_VERSION%...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing '%DIST_URL%' -OutFile '%ARCHIVE%'; Expand-Archive -Path '%ARCHIVE%' -DestinationPath '%CACHE_ROOT%' -Force; Remove-Item '%ARCHIVE%'"
+  rem Use Windows PowerShell's own archive module even when called from PowerShell 7.
+  set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; Invoke-WebRequest -UseBasicParsing $env:DIST_URL -OutFile $env:ARCHIVE; Expand-Archive -LiteralPath $env:ARCHIVE -DestinationPath $env:CACHE_ROOT -Force; Remove-Item -LiteralPath $env:ARCHIVE"
   if errorlevel 1 exit /b 1
 )
 
-cd /d "%BASE_DIR%"
+if not exist "%MAVEN_HOME%\bin\mvn.cmd" exit /b 1
+cd /d "%BASE_DIR%" || exit /b 1
 call "%MAVEN_HOME%\bin\mvn.cmd" %*
-endlocal
+exit /b %errorlevel%
