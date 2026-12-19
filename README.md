@@ -180,6 +180,10 @@ Open [User Service health](http://localhost:8081/actuator/health) and [Ticket Se
 
 ### Stop and resume
 
+On Windows, run `.\Stop-SmartDesk.ps1` from the project root with Docker Desktop running. Use the same `COMPOSE_PROJECT_NAME` environment variable as at startup if you set one. The script stops only the five SmartDesk services and checks that none are running. It keeps the containers, database volumes, local `.env` and JWT keys. Running it again is safe. It leaves Docker Desktop and applications launched from IntelliJ running.
+
+Use `.\Start-SmartDesk.ps1` to build and start again. For manual shutdown, run
+
 ```powershell
 docker compose stop
 ```
