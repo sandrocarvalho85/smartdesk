@@ -75,7 +75,7 @@ SmartDesk uses **Database per Service**. User Service owns accounts and issues J
 These instructions use Windows PowerShell from the repository root. Start Docker Desktop in Linux container mode. Install Git, JDK 21 with `JAVA_HOME` pointing to the JDK, and Docker Compose with support for `--wait`. The included Maven Wrappers download Maven 3.9.16. Allow internet access for the first build and image pulls. Postman is optional.
 
 ```powershell
-git clone --branch codex/frontend-integration https://github.com/sandrocarvalho85/smartdesk.git
+git clone https://github.com/sandrocarvalho85/smartdesk.git
 cd smartdesk
 ```
 
