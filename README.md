@@ -152,7 +152,7 @@ docker compose ps
 
 Expect five healthy containers. User Service waits for user-db. Ticket Service waits for ticket-db and User Service. Both Java services run as UID 10001 and reach their databases on port 5432. The frontend waits for both APIs and runs as the unprivileged Node.js user.
 
-Open [SmartDesk Web](http://127.0.0.1:8080/) and sign in. The browser uses only port 8080. The frontend forwards API requests to `http://user-service:8081` and `http://ticket-service:8082` on the Compose network. No local Node.js installation is needed for Docker. After frontend changes, run `docker compose up -d --build --wait frontend`.
+Open [SmartDesk Web](http://127.0.0.1:8080/) and sign in. The default browser port is 8080. If it is busy, set `FRONTEND_PORT=18080` in `.env` before starting Compose and use http://127.0.0.1:18080/. The frontend forwards API requests to `http://user-service:8081` and `http://ticket-service:8082` on the Compose network. No local Node.js installation is needed for Docker. After frontend changes, run `docker compose up -d --build --wait frontend`.
 
 Open [User Service health](http://localhost:8081/actuator/health) and [Ticket Service health](http://localhost:8082/actuator/health). Both should return `"status": "UP"`. If startup fails, inspect `docker compose ps -a` and `docker compose logs --tail 80 frontend user-service ticket-service`. Check for missing JARs, occupied ports, key paths and mismatched credentials. Redact sensitive values before sharing logs.
 

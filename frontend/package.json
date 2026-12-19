@@ -2,7 +2,7 @@
   "name": "smartdesk-web",
   "private": true,
   "scripts": {
-    "test": "node --test tests/dashboard.test.cjs"
+    "test": "node --test tests/dashboard.test.cjs tests/proxy.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

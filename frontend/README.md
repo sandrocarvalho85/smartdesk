@@ -10,7 +10,9 @@ For development outside Docker, start only the APIs and databases with `docker c
 node frontend/server.mjs
 ```
 
-Open http://127.0.0.1:8080/ in Edge or Chrome. Use a configured demo account such as `ana@smartdesk.test` with the local value of `DEMO_ANA_PASSWORD`. For a technician, use `carlos@smartdesk.test` with `DEMO_CARLOS_PASSWORD`. Keep passwords out of Git. Stop the standalone Node.js process with Ctrl+C.
+The default port is 8080. For another free port, set `$env:FRONTEND_PORT = "18080"` in PowerShell before starting Compose or Node.js, then open http://127.0.0.1:18080/. Compose keeps port 8080 inside the container. Use the exact configured address for Host and Origin checks. The proxy preserves successful HTTP status codes, including 201 on ticket creation.
+
+With the default settings, open http://127.0.0.1:8080/ in Edge or Chrome. Use a configured demo account such as `ana@smartdesk.test` with the local value of `DEMO_ANA_PASSWORD`. For a technician, use `carlos@smartdesk.test` with `DEMO_CARLOS_PASSWORD`. Keep passwords out of Git. Stop the standalone Node.js process with Ctrl+C.
 
 The [architecture diagram](../docs/architecture.svg) shows the proxy and both service calls. The server published on the host loopback interface serves a fixed list of assets and forwards POST /api/auth/login and GET /api/users/me to port 8081. Ticket requests go to port 8082. The browser confirms the account ID and role with the API. The bearer token stays in memory. Signing out clears it locally without revoking the issued token. Reloading requires a new login. Use this HTTP setup for local development only.
 
@@ -34,4 +36,4 @@ Run from the root after setup.
 node --test frontend/tests/dashboard.test.cjs
 ```
 
-Alternatively run `pnpm --dir frontend test`. Each test uses a fresh browser context. Playwright serves the local HTML, CSS and JavaScript and intercepts all API requests. No running server, Docker, credentials or database are needed. The tests cover login, logout, session expiry, requester and technician workflows, history, display names, filters, pagination and error messages. They do not validate server-side permissions or persistence.
+Run `pnpm --dir frontend test` for both the dashboard and proxy suites. The proxy tests start local HTTP servers with a simulated API to check alternate ports, status codes and origin restrictions. Each dashboard test uses a fresh browser context. Playwright serves the local HTML, CSS and JavaScript and intercepts all API requests. No running server, Docker, credentials or database are needed. The tests cover login, logout, session expiry, requester and technician workflows, history, display names, filters, pagination and error messages. They do not validate server-side permissions or persistence.
