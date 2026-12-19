@@ -260,9 +260,11 @@ Use the login and ticket examples above with a separate bearer token per account
 
 ## Tests and CI
 
-### Maven and GitHub Actions
+### GitHub Actions and local tests
 
-The [SmartDesk CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests targeting main and manual dispatch. In GitHub, open **Actions → SmartDesk CI** and select a run. Check both **Verify user-service** and **Verify ticket-service**. Each job runs its own Maven Wrapper on Ubuntu with Temurin 21. Both jobs report results even if one fails.
+The [SmartDesk CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests targeting main and manual dispatch. In GitHub, open **Actions → SmartDesk CI** and select a run. Check all three independent jobs. **Verify user-service** and **Verify ticket-service** each run the Maven Wrapper on Ubuntu with Temurin 21.
+
+**Verify frontend** installs the locked dependencies with Node.js 24 and pnpm 11, then runs the [browser tests](frontend/README.md#automated-browser-tests) in headless Chromium. Playwright intercepts API calls, so this job needs no running services or credentials. These tests cover the interface independently of the PostgreSQL end-to-end check.
 
 The Maven tests use isolated test data, H2 and test keys. No local .env file, production credentials or running Compose stack is required. To reproduce a job, run `sh ./mvnw --batch-mode --no-transfer-progress verify` in the service directory on Linux or `.\mvnw.cmd verify` on Windows. The PostgreSQL end-to-end check below runs separately.
 

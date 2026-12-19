@@ -35,3 +35,35 @@ jobs:
       - name: Build and test
         working-directory: backend/${{ matrix.service }}
         run: sh ./mvnw --batch-mode --no-transfer-progress verify
+
+  frontend:
+    name: Verify frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install pnpm
+        run: npm install --global pnpm@11.25.0 --ignore-scripts
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Chromium and system dependencies
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+
+      - name: Run browser tests
+        env:
+          SMARTDESK_BROWSER: chromium
+        run: pnpm test
